@@ -16,6 +16,15 @@ class OpenWeatherOneCall extends IPSModule
 
     public static $API_VERSION_2_5 = 0;
     public static $API_VERSION_3_0 = 1;
+    public static $API_VERSION_4_0 = 2;
+
+    // One Call API 4.0: maximale Anzahl der Einträge je Abruf (weitere Seiten über 'next')
+    public static $API4_PAGE_SIZE = [
+        'minutely' => 60,
+        'hourly'   => 20,
+        'daily'    => 10,
+    ];
+    public static $API4_MAX_PAGES = 5;
 
     public function __construct(string $InstanceID)
     {
@@ -318,6 +327,10 @@ class OpenWeatherOneCall extends IPSModule
         $hourly_forecast_count = $this->ReadPropertyInteger('hourly_forecast_count');
         $daily_forecast_count = $this->ReadPropertyInteger('daily_forecast_count');
 
+        // One Call API 4.0 liefert in der Tagesvorhersage keine Windböe
+        $api_version = $this->ReadPropertyInteger('api_version');
+        $with_daily_wind_gust = $api_version != self::$API_VERSION_4_0;
+
         $vpos = 1;
         $this->MaintainVariable('Temperature', $this->Translate('Temperature'), VARIABLETYPE_FLOAT, 'OpenWeatherMap.Temperatur', $vpos++, true);
         $this->MaintainVariable('Humidity', $this->Translate('Humidity'), VARIABLETYPE_FLOAT, 'OpenWeatherMap.Humidity', $vpos++, true);
@@ -403,7 +416,7 @@ class OpenWeatherOneCall extends IPSModule
             $this->MaintainVariable($pre . 'WindStrengthText' . $post, $this->Translate('Windstrength') . $s, VARIABLETYPE_STRING, '', $vpos++, $use && $with_windstrength2text);
             $this->MaintainVariable($pre . 'WindAngle' . $post, $this->Translate('Winddirection') . $s, VARIABLETYPE_INTEGER, 'OpenWeatherMap.WindAngle', $vpos++, $use && $with_windangle);
             $this->MaintainVariable($pre . 'WindDirection' . $post, $this->Translate('Winddirection') . $s, VARIABLETYPE_STRING, 'OpenWeatherMap.WindDirection', $vpos++, $use && $with_winddirection);
-            $this->MaintainVariable($pre . 'WindGust' . $post, $this->Translate('Windgust') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.WindSpeed', $vpos++, $use);
+            $this->MaintainVariable($pre . 'WindGust' . $post, $this->Translate('Windgust') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.WindSpeed', $vpos++, $use && $with_daily_wind_gust);
             $this->MaintainVariable($pre . 'RainProbability' . $post, $this->Translate('Rain propability') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.RainProbability', $vpos++, $use && $with_rain_probability);
             $this->MaintainVariable($pre . 'Rain' . $post, $this->Translate('Rainfall') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.Rainfall', $vpos++, $use);
             $this->MaintainVariable($pre . 'Snow' . $post, $this->Translate('Snowfall') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.Snowfall', $vpos++, $use);
@@ -494,19 +507,32 @@ class OpenWeatherOneCall extends IPSModule
                     'caption' => 'Language code'
                 ],
                 [
-                    'type'    => 'Select',
-                    'name'    => 'api_version',
-                    'options' => [
+                    'type'  => 'RowLayout',
+                    'items' => [
                         [
-                            'caption' => '2.5',
-                            'value'   => self::$API_VERSION_2_5,
+                            'type'    => 'Select',
+                            'name'    => 'api_version',
+                            'options' => [
+                                [
+                                    'caption' => '2.5',
+                                    'value'   => self::$API_VERSION_2_5,
+                                ],
+                                [
+                                    'caption' => '3.0',
+                                    'value'   => self::$API_VERSION_3_0,
+                                ],
+                                [
+                                    'caption' => '4.0',
+                                    'value'   => self::$API_VERSION_4_0,
+                                ],
+                            ],
+                            'caption' => 'API version',
                         ],
                         [
-                            'caption' => '3.0',
-                            'value'   => self::$API_VERSION_3_0,
+                            'type'    => 'Label',
+                            'caption' => ' ... attention: the available variables depend on the API version, variables no longer provided are deleted!'
                         ],
                     ],
-                    'caption' => 'API version',
                 ],
             ],
             'caption' => 'Basic settings',
@@ -673,6 +699,17 @@ class OpenWeatherOneCall extends IPSModule
             ],
         ];
 
+        $calls = $this->EstimateApiCallsPerDay();
+        $caption = $this->Translate('Estimated API calls per day') . ': ' . $calls;
+        if ($calls > 1000) {
+            $caption .= ' - ' . $this->Translate('more than the 1000 free calls per day, additional calls are charged!');
+        }
+        $formElements[] = [
+            'type'    => 'Label',
+            'bold'    => $calls > 1000,
+            'caption' => $caption,
+        ];
+
         $formElements[] = [
             'type'    => 'CheckBox',
             'name'    => 'collectApiCallStats',
@@ -798,13 +835,22 @@ class OpenWeatherOneCall extends IPSModule
         }
 
         $api_version = $this->ReadPropertyInteger('api_version');
-        if ($api_version == self::$API_VERSION_3_0) {
-            $endpoint = 'data/3.0/onecall';
+        if ($api_version == self::$API_VERSION_4_0) {
+            unset($args['exclude']);
+            $counts = [
+                'minutely' => $minutely_forecast_count,
+                'hourly'   => $hourly_forecast_count,
+                'daily'    => $daily_forecast_count,
+            ];
+            $jdata = $this->GetOneCall4Data($args, $counts);
         } else {
-            $endpoint = 'data/2.5/onecall';
+            if ($api_version == self::$API_VERSION_3_0) {
+                $endpoint = 'data/3.0/onecall';
+            } else {
+                $endpoint = 'data/2.5/onecall';
+            }
+            $jdata = $this->do_HttpRequest($endpoint, $args);
         }
-
-        $jdata = $this->do_HttpRequest($endpoint, $args);
         $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
         if ($jdata == '') {
             $this->SetMultiBuffer('Data', '');
@@ -1084,7 +1130,9 @@ class OpenWeatherOneCall extends IPSModule
             $wind_speed = $this->GetArrayElem($ent, 'wind_speed', 0);
             $wind_speed = (int) $this->ms2kmh($wind_speed);
             $wind_deg = $this->GetArrayElem($ent, 'wind_deg', 0);
-            $wind_gust = $this->GetArrayElem($ent, 'wind_gust', 0);
+            $has_wind_gust = isset($ent['wind_gust']);
+            $wind_gust = (float) $this->GetArrayElem($ent, 'wind_gust', 0);
+            $wind_gust = (float) $this->ms2kmh($wind_gust);
 
             $pop = $this->GetArrayElem($ent, 'pop', 0);
             $rain = $this->GetArrayElem($ent, 'rain', 0);
@@ -1141,7 +1189,9 @@ class OpenWeatherOneCall extends IPSModule
                 $dir = $this->ConvertWindDirection2Text((int) $wind_deg) . ' (' . $wind_deg . '°)';
                 $this->SetValue($pre . 'WindDirection' . $post, $dir);
             }
-            $this->SetValue($pre . 'WindGust' . $post, $wind_gust);
+            if ($has_wind_gust && $api_version != self::$API_VERSION_4_0) {
+                $this->SetValue($pre . 'WindGust' . $post, $wind_gust);
+            }
 
             if ($with_rain_probability) {
                 $this->SetValue($pre . 'RainProbability' . $post, (float) $pop * 100);
@@ -1173,6 +1223,131 @@ class OpenWeatherOneCall extends IPSModule
         $this->MaintainStatus(IS_ACTIVE);
 
         $this->SendDebug(__FUNCTION__, $this->PrintTimer('UpdateData'), 0);
+    }
+
+    // One Call API 4.0: Daten aus den einzelnen Endpunkten holen und in die Struktur von 3.0 überführen
+    // (current, minutely, hourly, daily), damit Auswertung und GetRawData() unverändert bleiben
+    private function GetOneCall4Data(array $args, array $counts)
+    {
+        $base = 'data/4.0/onecall/';
+
+        $jdata = $this->do_HttpRequest($base . 'current', $args);
+        if ($jdata == '') {
+            return '';
+        }
+        $current = $this->GetArrayElem($jdata, 'data.0', '');
+        if (is_array($current) == false) {
+            $this->SendDebug(__FUNCTION__, 'current: missing "data"', 0);
+            $this->MaintainStatus(self::$IS_INVALIDDATA);
+            return '';
+        }
+
+        $result = [
+            'lat'             => $this->GetArrayElem($jdata, 'lat', 0),
+            'lon'             => $this->GetArrayElem($jdata, 'lon', 0),
+            'timezone'        => $this->GetArrayElem($jdata, 'timezone', ''),
+            'timezone_offset' => $this->GetArrayElem($jdata, 'timezone_offset', 0),
+            'current'         => $current,
+        ];
+
+        $timelines = [
+            'minutely' => 'timeline/1min',
+            'hourly'   => 'timeline/1h',
+            'daily'    => 'timeline/1day',
+        ];
+        foreach ($timelines as $key => $endpoint) {
+            $count = $counts[$key] ?? 0;
+            if ($count == 0) {
+                continue;
+            }
+            $data = $this->GetOneCall4Timeline($base . $endpoint, $args, $count);
+            if ($data === false) {
+                return '';
+            }
+            if ($key == 'daily') {
+                try {
+                    $dtz = new DateTimeZone($result['timezone'] != '' ? $result['timezone'] : date_default_timezone_get());
+                } catch (\Exception $e) {
+                    $dtz = new DateTimeZone(date_default_timezone_get());
+                }
+                foreach ($data as $i => $ent) {
+                    // in 3.0 waren 'rain'/'snow' beim Tag eine Zahl (Tagessumme in mm), in 4.0 ggfs. ein Objekt mit '1h'
+                    foreach (['rain', 'snow'] as $fld) {
+                        if (isset($ent[$fld]) && is_array($ent[$fld])) {
+                            $data[$i][$fld] = $ent[$fld]['1h'] ?? 0;
+                        }
+                    }
+                    // 3.0 lieferte als Zeitpunkt des Tages 12:00 Ortszeit, 4.0 liefert 00:00 UTC => wie bisher 12:00 Ortszeit
+                    if (isset($ent['dt'])) {
+                        $d = new DateTime(gmdate('Y-m-d', (int) $ent['dt']) . ' 12:00:00', $dtz);
+                        $data[$i]['dt'] = $d->getTimestamp();
+                    }
+                }
+            }
+            $result[$key] = $data;
+        }
+
+        return $result;
+    }
+
+    private function GetOneCall4Timeline(string $endpoint, array $args, int $count)
+    {
+        $data = [];
+        for ($page = 0; $page < self::$API4_MAX_PAGES; $page++) {
+            $jdata = $this->do_HttpRequest($endpoint, $args);
+            if ($jdata == '') {
+                return false;
+            }
+            $data = array_merge($data, (array) $this->GetArrayElem($jdata, 'data', []));
+            if (count($data) >= $count) {
+                break;
+            }
+            $next = (string) $this->GetArrayElem($jdata, 'next', '');
+            if ($next == '') {
+                break;
+            }
+            // Folgeseite: nur 'start' und 'cnt' übernehmen, URL und appid bilden wir selbst
+            parse_str((string) parse_url($next, PHP_URL_QUERY), $query);
+            if (isset($query['start']) == false) {
+                break;
+            }
+            $args['start'] = $query['start'];
+            if (isset($query['cnt'])) {
+                $args['cnt'] = $query['cnt'];
+            }
+        }
+        if (count($data) < $count) {
+            $this->SendDebug(__FUNCTION__, $endpoint . ': got ' . count($data) . ' of ' . $count . ' entries', 0);
+        }
+        return array_slice($data, 0, $count);
+    }
+
+    // geschätzte Anzahl der API-Aufrufe pro Tag (One Call API 4.0: je Endpunkt und Seite ein Aufruf)
+    private function EstimateApiCallsPerDay()
+    {
+        $update_interval = $this->ReadPropertyInteger('update_interval');
+        if ($update_interval <= 0) {
+            return 0;
+        }
+
+        $api_version = $this->ReadPropertyInteger('api_version');
+        if ($api_version == self::$API_VERSION_4_0) {
+            $calls = 1;
+            $counts = [
+                'minutely' => $this->ReadPropertyInteger('minutely_forecast_count'),
+                'hourly'   => $this->ReadPropertyInteger('hourly_forecast_count'),
+                'daily'    => $this->ReadPropertyInteger('daily_forecast_count'),
+            ];
+            foreach ($counts as $key => $count) {
+                if ($count > 0) {
+                    $calls += (int) ceil($count / self::$API4_PAGE_SIZE[$key]);
+                }
+            }
+        } else {
+            $calls = 1;
+        }
+
+        return $calls * (int) ceil(1440 / $update_interval);
     }
 
     private function do_HttpRequest($cmd, $args)
@@ -1211,7 +1386,7 @@ class OpenWeatherOneCall extends IPSModule
 
         $duration = round(microtime(true) - $time_start, 2);
         $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's', 0);
-        $this->SendDebug(__FUNCTION__, '    cdata=' . $cdata, 0);
+        $this->SendDebug(__FUNCTION__, '    cdata=' . $this->MaskSecrets($cdata, [$appid]), 0);
 
         $statuscode = 0;
         $err = '';
@@ -1226,6 +1401,14 @@ class OpenWeatherOneCall extends IPSModule
             } else {
                 $err = 'got http-code ' . $httpcode . ' (' . $this->HttpCode2Text($httpcode) . ')';
                 $statuscode = self::$IS_HTTPERROR;
+            }
+            // Fehlermeldung von OpenWeatherMap übernehmen (z.B. fehlende Subscription)
+            $jerr = @json_decode((string) $cdata, true);
+            if (is_array($jerr)) {
+                $msg = (string) ($jerr['message'] ?? '');
+                if ($msg != '') {
+                    $err .= ': ' . $msg;
+                }
             }
         } elseif ($cdata == '') {
             $statuscode = self::$IS_INVALIDDATA;

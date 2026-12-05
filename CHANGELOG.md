@@ -1,5 +1,12 @@
 # Versions-Historie
 
+- 2.20 @ 05.12.2026 10:55
+  - Neu (OpenWeatherOneCall): Unterstützung der One Call API 4.0 (Auswahl „4.0“ unter API-Version); Anzeige der geschätzten API-Aufrufe pro Tag im Konfigurationsformular, mit Warnung oberhalb der 1000 freien Aufrufe
+  - Änderung: bei HTTP-Fehlern wird die Fehlermeldung von OpenWeatherMap mit ins Log übernommen
+  - Änderung (OpenWeatherOneCall): bei API-Version 4.0 entfallen die Variablen der Windböe in der Tagesvorhersage (werden von 4.0 nicht geliefert)
+  - Fix (OpenWeatherOneCall): Antwortdaten im Debug ebenfalls maskiert
+  - Fix (OpenWeatherOneCall): Windböe der Tagesvorhersage wurde in m/s statt km/h gespeichert
+
 - 2.19 @ 05.12.2026 08:39
   - Fix: API-Schlüssel (_appid_) wird im Debug maskiert und nicht mehr im Log ausgegeben; Schalter zur unmaskierten Debug-Ausgabe im Panel „Information“
   - Fix (OpenWeatherStation): fehlender API-Schlüssel wurde nicht als Konfigurationsfehler erkannt

@@ -694,6 +694,14 @@ class OpenWeatherStation extends IPSModule
                 $err = 'got http-code ' . $httpcode . ' (' . $this->HttpCode2Text($httpcode) . ')';
                 $statuscode = self::$IS_HTTPERROR;
             }
+            // Fehlermeldung von OpenWeatherMap übernehmen (z.B. fehlende Subscription)
+            $jerr = @json_decode((string) $cdata, true);
+            if (is_array($jerr)) {
+                $msg = (string) ($jerr['message'] ?? '');
+                if ($msg != '') {
+                    $err .= ': ' . $msg;
+                }
+            }
         } elseif ($cdata == '') {
             if ($httpcode < 200 || $httpcode > 299) {
                 $statuscode = self::$IS_INVALIDDATA;

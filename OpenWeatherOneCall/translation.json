@@ -140,6 +140,11 @@
 			"__actions__": "",
 			"Update weatherdata": "Aktualisiere Wetterdaten",
 
+			" ... attention: the available variables depend on the API version, variables no longer provided are deleted!":
+				" ... Achtung: welche Variablen es gibt, hängt von der API-Version ab; nicht mehr gelieferte Variablen werden gelöscht!",
+			"Estimated API calls per day": "Geschätzte API-Aufrufe pro Tag",
+			"more than the 1000 free calls per day, additional calls are charged!":
+				"mehr als die 1000 freien Aufrufe pro Tag, weitere Aufrufe sind kostenpflichtig!",
 			"__end__": ""
 		}
 	}

@@ -83,7 +83,7 @@ für die Darstellung eines Wetter-Icon siehe [docs/oneCallConditionIcon.php](../
 | altitude                  | float   |              | Höhe der Station über dem Meeresspiegel in Metern |
 |                           |         |              | |
 | lang                      | string  |              | Spracheinstellungen für textuelle Angaben |
-| api_version               | integer | 1 (3.0)      | Version der One Call API (0 = 2.5, 1 = 3.0) |
+| api_version               | integer | 1 (3.0)      | Version der One Call API (0 = 2.5, 1 = 3.0, 2 = 4.0) |
 |                           |         |              | |
 | with_absolute_humidity    | boolean | false        | absolute Luftfeuchtigkeit |
 | with_absolute_pressure    | boolean | false        | absoluter Luftdruck |
@@ -110,6 +110,12 @@ Wenn _longitude_ und _latitude_ auf **0** stehen, werden die Daten aus der erste
 Die, Angabe von _altitude_ ist nur erforderlich zur Berechnung des absoluten Luftdrucks.
 
 Die _One Call API 2.5_ wurde von _OpenWeatherMap_ abgeschaltet, neue Instanzen verwenden daher die Version 3.0; bestehende Instanzen mit 2.5 sind in der Konfiguration umzustellen.
+
+Die _One Call API 3.0_ ist von _OpenWeatherMap_ als „deprecated“ markiert (ein Abschalttermin ist nicht genannt), Nachfolger ist die _One Call API 4.0_.
+Bei 4.0 gibt es für aktuelle Daten, minütliche, stündliche und tägliche Vorhersage jeweils einen eigenen Abruf; stündlich werden je Abruf höchstens 20 Einträge geliefert, täglich 10 – für mehr Einträge sind weitere Abrufe nötig. Jeder Abruf zählt gegen die 1000 freien Aufrufe pro Tag (3.0 und 4.0 zusammen), darüber hinaus fallen Kosten an. Die geschätzte Anzahl der Aufrufe pro Tag wird im Konfigurationsformular unter dem Aktualisierungsintervall angezeigt.
+Das Modul setzt die Daten von 4.0 intern wieder zur Struktur von 3.0 zusammen, Variablen und _GetRawData()_ bleiben gleich. Unterschiede bei der täglichen Vorhersage:
+- 4.0 liefert als Zeitpunkt eines Tages 00:00 UTC; das Modul rechnet ihn wie bei 3.0 auf 12:00 Ortszeit des jeweiligen Tages um (Variable _Beginn_ und _GetRawData()_).
+- 4.0 liefert keine Windböe; die Variablen _Windböe_ der Tagesvorhersage werden bei 4.0 nicht angelegt bzw. beim Umstellen auf 4.0 gelöscht.
 
 Die unterstützten Spracheinstellung finden sich in der API-Dokumentatin unter der Überschrift _Multilingual support_ und sind z.B. (_de_, _en_, _fr_ ...).
 
