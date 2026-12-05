@@ -72,11 +72,13 @@ class OpenWeatherStation extends IPSModule
         parent::MessageSink($tstamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $this->SetTransmitInterval();
+            if ($this->CheckStatus() != self::$STATUS_INVALID) {
+                $this->SetTransmitInterval();
+            }
         }
     }
 
-    private function CheckModlueConfiguration()
+    private function CheckModuleConfiguration()
     {
         $r = [];
 
@@ -346,7 +348,7 @@ class OpenWeatherStation extends IPSModule
             ];
         }
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;
@@ -414,19 +416,24 @@ class OpenWeatherStation extends IPSModule
         if (IPS_ScriptExists($convert_script)) {
             $r = IPS_RunScriptWaitEx($convert_script, ['InstanceID' => $this->InstanceID, 'values' => json_encode($values)]);
             if ($r != '') {
-                $values = json_decode($r, true);
-                $this->SendDebug(__FUNCTION__, 'modified values=' . print_r($values, true), 0);
+                $j = @json_decode((string) $r, true);
+                if (is_array($j)) {
+                    $values = $j;
+                    $this->SendDebug(__FUNCTION__, 'modified values=' . print_r($values, true), 0);
+                } else {
+                    $this->SendDebug(__FUNCTION__, 'invalid result of convert script, ignored: ' . $r, 0);
+                }
             }
         }
 
-        if ($values['dt'] == '') {
+        if (($values['dt'] ?? '') == '') {
             $values['dt'] = $now;
         }
 
         $v = [];
         $v['station_id'] = $station_id;
         foreach ($vars as $var) {
-            if (!isset($values[$var])) {
+            if (isset($values[$var]) == false) {
                 continue;
             }
             $val = $values[$var];
@@ -506,7 +513,7 @@ class OpenWeatherStation extends IPSModule
         $longitude = $this->ReadPropertyFloat('longitude');
         $altitude = $this->ReadPropertyFloat('altitude');
 
-        if ($latitude == 0 || $longitude == 0) {
+        if ($latitude == 0 && $longitude == 0) {
             $loc = $this->GetSystemLocation();
             $latitude = $loc['latitude'];
             $longitude = $loc['longitude'];
@@ -546,7 +553,7 @@ class OpenWeatherStation extends IPSModule
         $longitude = $this->ReadPropertyFloat('longitude');
         $altitude = $this->ReadPropertyFloat('altitude');
 
-        if ($latitude == 0 || $longitude == 0) {
+        if ($latitude == 0 && $longitude == 0) {
             $loc = $this->GetSystemLocation();
             $latitude = $loc['latitude'];
             $longitude = $loc['longitude'];
@@ -560,7 +567,11 @@ class OpenWeatherStation extends IPSModule
             'altitude'    => $altitude
         ];
 
-        $statuscode = $this->do_HttpRequest('data/3.0/stations/' . $station_id, '', $postdata, 'PUT', $result);
+        $statuscode = $this->do_HttpRequest('data/3.0/stations/' . rawurlencode($station_id), '', $postdata, 'PUT', $result);
+        if ($statuscode) {
+            $this->SendDebug(__FUNCTION__, 'http-request failed', 0);
+            return false;
+        }
         return $result;
     }
 
@@ -586,7 +597,12 @@ class OpenWeatherStation extends IPSModule
             return;
         }
 
-        $statuscode = $this->do_HttpRequest('data/3.0/stations/' . $station_id, '', '', 'DELETE', $result);
+        if ($station_id == '') {
+            $this->SendDebug(__FUNCTION__, 'station_id is missing', 0);
+            return false;
+        }
+
+        $statuscode = $this->do_HttpRequest('data/3.0/stations/' . rawurlencode($station_id), '', '', 'DELETE', $result);
         if ($statuscode) {
             $this->SendDebug(__FUNCTION__, 'http-request failed', 0);
             return false;
@@ -596,14 +612,17 @@ class OpenWeatherStation extends IPSModule
 
     private function do_HttpRequest($cmd, $args, $postdata, $mode, &$result)
     {
+        $result = '';
+
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return;
+            return $this->GetStatus();
         }
 
         $appid = $this->ReadPropertyString('appid');
 
-        $url = 'https://api.openweathermap.org/' . $cmd . '?appid=' . $appid;
+        $base_url = 'https://api.openweathermap.org/' . $cmd;
+        $url = $base_url . '?appid=' . $appid;
 
         if ($args != '') {
             foreach ($args as $arg => $value) {
@@ -620,7 +639,7 @@ class OpenWeatherStation extends IPSModule
             $header[] = 'Content-Length: ' . strlen(json_encode($postdata));
         }
 
-        $this->SendDebug(__FUNCTION__, 'http: url=' . $url . ', mode=' . $mode, 0);
+        $this->SendDebug(__FUNCTION__, 'http: url=' . $this->MaskSecrets($url) . ', mode=' . $mode, 0);
         $this->SendDebug(__FUNCTION__, '   header=' . print_r($header, true), 0);
         if ($postdata != '') {
             $this->SendDebug(__FUNCTION__, '    postdata=' . json_encode($postdata), 0);
@@ -681,15 +700,16 @@ class OpenWeatherStation extends IPSModule
                 $err = 'no data';
             }
         } else {
-            $result = json_decode($cdata, true);
-            if ($result == '') {
+            $result = @json_decode($cdata, true);
+            if (is_array($result) == false) {
+                $result = '';
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             }
         }
 
         if ($statuscode) {
-            $this->LogMessage('url=' . $url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
+            $this->LogMessage('url=' . $base_url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err, 0);
         }
 

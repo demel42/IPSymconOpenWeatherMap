@@ -45,7 +45,7 @@ class OpenWeatherOneCall extends IPSModule
         }
         $this->RegisterPropertyString('lang', $lang);
 
-        $this->RegisterPropertyInteger('api_version', self::$API_VERSION_2_5);
+        $this->RegisterPropertyInteger('api_version', self::$API_VERSION_3_0);
 
         $this->RegisterPropertyBoolean('with_absolute_pressure', false);
         $this->RegisterPropertyBoolean('with_absolute_humidity', false);
@@ -88,7 +88,9 @@ class OpenWeatherOneCall extends IPSModule
         parent::MessageSink($tstamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $this->SetUpdateInterval();
+            if ($this->CheckStatus() != self::$STATUS_INVALID) {
+                $this->SetUpdateInterval();
+            }
         }
     }
 
@@ -715,7 +717,7 @@ class OpenWeatherOneCall extends IPSModule
             'items'     => $items,
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;
@@ -755,7 +757,7 @@ class OpenWeatherOneCall extends IPSModule
 
         $lat = 0;
         $lng = 0;
-        $loc = json_decode($this->ReadPropertyString('location'), true);
+        $loc = @json_decode($this->ReadPropertyString('location'), true);
         if ($loc != false) {
             $lat = $loc['latitude'];
             $lng = $loc['longitude'];
@@ -1177,7 +1179,8 @@ class OpenWeatherOneCall extends IPSModule
     {
         $appid = $this->ReadPropertyString('appid');
 
-        $url = 'https://api.openweathermap.org/' . $cmd . '?appid=' . $appid;
+        $base_url = 'https://api.openweathermap.org/' . $cmd;
+        $url = $base_url . '?appid=' . $appid;
 
         if ($args != '') {
             foreach ($args as $arg => $value) {
@@ -1188,7 +1191,7 @@ class OpenWeatherOneCall extends IPSModule
             }
         }
 
-        $this->SendDebug(__FUNCTION__, 'http-get: url=' . $url, 0);
+        $this->SendDebug(__FUNCTION__, 'http-get: url=' . $this->MaskSecrets($url), 0);
 
         $time_start = microtime(true);
 
@@ -1228,15 +1231,16 @@ class OpenWeatherOneCall extends IPSModule
             $statuscode = self::$IS_INVALIDDATA;
             $err = 'no data';
         } else {
-            $jdata = json_decode($cdata, true);
-            if ($jdata == '') {
+            $jdata = @json_decode($cdata, true);
+            if ($jdata == false) {
+                $jdata = '';
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             }
         }
 
         if ($statuscode) {
-            $this->LogMessage('url=' . $url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
+            $this->LogMessage('url=' . $base_url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err, 0);
             $this->MaintainStatus($statuscode);
         }

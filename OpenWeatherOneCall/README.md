@@ -83,6 +83,7 @@ für die Darstellung eines Wetter-Icon siehe [docs/oneCallConditionIcon.php](../
 | altitude                  | float   |              | Höhe der Station über dem Meeresspiegel in Metern |
 |                           |         |              | |
 | lang                      | string  |              | Spracheinstellungen für textuelle Angaben |
+| api_version               | integer | 1 (3.0)      | Version der One Call API (0 = 2.5, 1 = 3.0) |
 |                           |         |              | |
 | with_absolute_humidity    | boolean | false        | absolute Luftfeuchtigkeit |
 | with_absolute_pressure    | boolean | false        | absoluter Luftdruck |
@@ -107,6 +108,8 @@ für die Darstellung eines Wetter-Icon siehe [docs/oneCallConditionIcon.php](../
 
 Wenn _longitude_ und _latitude_ auf **0** stehen, werden die Daten aus der ersten gefundenen Instanz des Moduls _Location Control_ verwendet.
 Die, Angabe von _altitude_ ist nur erforderlich zur Berechnung des absoluten Luftdrucks.
+
+Die _One Call API 2.5_ wurde von _OpenWeatherMap_ abgeschaltet, neue Instanzen verwenden daher die Version 3.0; bestehende Instanzen mit 2.5 sind in der Konfiguration umzustellen.
 
 Die unterstützten Spracheinstellung finden sich in der API-Dokumentatin unter der Überschrift _Multilingual support_ und sind z.B. (_de_, _en_, _fr_ ...).
 

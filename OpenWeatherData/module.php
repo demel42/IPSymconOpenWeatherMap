@@ -83,7 +83,9 @@ class OpenWeatherData extends IPSModule
         parent::MessageSink($tstamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $this->SetUpdateInterval();
+            if ($this->CheckStatus() != self::$STATUS_INVALID) {
+                $this->SetUpdateInterval();
+            }
         }
     }
 
@@ -495,7 +497,7 @@ class OpenWeatherData extends IPSModule
             'items'     => $items,
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;
@@ -565,7 +567,7 @@ class OpenWeatherData extends IPSModule
 
         $lat = $this->ReadPropertyFloat('latitude');
         $lng = $this->ReadPropertyFloat('longitude');
-        if ($lat == 0 || $lng == 0) {
+        if ($lat == 0 && $lng == 0) {
             $loc = $this->GetSystemLocation();
             $lat = $loc['latitude'];
             $lng = $loc['longitude'];
@@ -723,13 +725,13 @@ class OpenWeatherData extends IPSModule
         }
 
         $hourly_forecast_count = $this->ReadPropertyInteger('hourly_forecast_count');
-        if (!$hourly_forecast_count) {
+        if ($hourly_forecast_count == 0) {
             return;
         }
 
         $lat = $this->ReadPropertyFloat('latitude');
         $lng = $this->ReadPropertyFloat('longitude');
-        if ($lat == 0 || $lng == 0) {
+        if ($lat == 0 && $lng == 0) {
             $loc = $this->GetSystemLocation();
             $lat = $loc['latitude'];
             $lng = $loc['longitude'];
@@ -876,7 +878,7 @@ class OpenWeatherData extends IPSModule
 
     private function Build_WeatherSummary()
     {
-        $img_url = 'http://openweathermap.org/img/w/';
+        $img_url = 'https://openweathermap.org/img/w/';
 
         $hourly_forecast_count = $this->ReadPropertyInteger('hourly_forecast_count');
 
@@ -884,8 +886,8 @@ class OpenWeatherData extends IPSModule
         $humidity = $this->GetValue('Humidity');
         $wind_speed = $this->GetValue('WindSpeed');
         $rain_3h = $this->GetValue('Rain_3h');
-        $clouds = $this->GetValue('Cloudiness');
-        $icon = $this->GetValue('ConditionIcon');
+        $clouds = $this->GetValueIfExists('Cloudiness', '-');
+        $icon = $this->GetValueIfExists('ConditionIcon', '');
 
         $wind_speed = round($wind_speed);
 
@@ -932,8 +934,8 @@ class OpenWeatherData extends IPSModule
             $temperature_max = $this->GetValue($pre . 'TemperatureMax' . $post);
             $wind_speed = $this->GetValue($pre . 'WindSpeed' . $post);
             $rain_3h = $this->GetValue($pre . 'Rain_3h' . $post);
-            $clouds = $this->GetValue($pre . 'Cloudiness' . $post);
-            $icon = $this->GetValue($pre . 'ConditionIcon' . $post);
+            $clouds = $this->GetValueIfExists($pre . 'Cloudiness' . $post, '-');
+            $icon = $this->GetValueIfExists($pre . 'ConditionIcon' . $post, '');
 
             $wind_speed = round($wind_speed);
             $is_today = date('d.m.Y', $timestamp) == date('d.m.Y', time());
@@ -981,18 +983,31 @@ class OpenWeatherData extends IPSModule
 
     private function Build_CurrentCondition()
     {
-        $img_url = 'http://openweathermap.org/img/w/';
+        $img_url = 'https://openweathermap.org/img/w/';
 
-        $icon = $this->GetValue('ConditionIcon');
+        $icon = $this->GetValueIfExists('ConditionIcon', '');
+        if ($icon == '') {
+            return '';
+        }
         $html = '<img src="' . $img_url . $icon . '.png">';
         return $html;
+    }
+
+    private function GetValueIfExists(string $ident, $default)
+    {
+        $varID = @$this->GetIDForIdent($ident);
+        if ($varID == false) {
+            return $default;
+        }
+        return $this->GetValue($ident);
     }
 
     private function do_HttpRequest($cmd, $args)
     {
         $appid = $this->ReadPropertyString('appid');
 
-        $url = 'https://api.openweathermap.org/' . $cmd . '?appid=' . $appid;
+        $base_url = 'https://api.openweathermap.org/' . $cmd;
+        $url = $base_url . '?appid=' . $appid;
 
         if ($args != '') {
             foreach ($args as $arg => $value) {
@@ -1003,7 +1018,7 @@ class OpenWeatherData extends IPSModule
             }
         }
 
-        $this->SendDebug(__FUNCTION__, 'http-get: url=' . $url, 0);
+        $this->SendDebug(__FUNCTION__, 'http-get: url=' . $this->MaskSecrets($url), 0);
 
         $time_start = microtime(true);
 
@@ -1043,15 +1058,16 @@ class OpenWeatherData extends IPSModule
             $statuscode = self::$IS_INVALIDDATA;
             $err = 'no data';
         } else {
-            $jdata = json_decode($cdata, true);
-            if ($jdata == '') {
+            $jdata = @json_decode($cdata, true);
+            if ($jdata == false) {
+                $jdata = '';
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             }
         }
 
         if ($statuscode) {
-            $this->LogMessage('url=' . $url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
+            $this->LogMessage('url=' . $base_url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err, 0);
             $this->MaintainStatus($statuscode);
         }

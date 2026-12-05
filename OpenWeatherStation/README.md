@@ -89,6 +89,7 @@ Achtung: ist eine Station-ID in der Konfiguration eingetragen, wird _false_ zur�
 `bool OpenWeatherStation_UpdateStation(int $InstanzID)`
 
 Aktualisierung der auf der Konfigurationsseite angegebenen, ggfs. geänderten, Daten zur Station.
+Bei einem Fehler wird _false_ zurückgeliefert.
 
 ```
 $r = OpenWeatherStation_UpdateStation(4711 /*[OpenWeatherMap - Station]*/);

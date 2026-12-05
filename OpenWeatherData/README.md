@@ -116,6 +116,7 @@ ermittelt aus der Windstärke (in bft) die korrespondierende Bezeichnung gemäß
 |                           |         |              |                                            |
 | with_summary              | boolean | false        | HTML-Box mit einer Zusammenfassung         |
 | summary_script            | integer | 0            | ID eines Scriptes zur alternative Erstellung der HTML-Box |
+| with_current_condition    | boolean | false        | HTML-Box mit dem Symbol der aktuellen Wetterbedingung |
 |                           |         |              |                                            |
 | hourly_forecast_count     | integer | 0            | Anzahl der Vorhersagen (max. 5 Tage alle 3 Stunden) |
 |                           |         |              |                                            |
@@ -129,6 +130,8 @@ Die unterstützten Spracheinstellung finden sich in der API-Dokumentatin unter d
 Hinweis zu _with_icon_ und _with_condition_id_: diese Attribute können in der Nachricht mehrfach vorkommen. Damit man aber damit gut umgehen kann, wird immer nur der wichtigste Eintrag übernommen; laut _OpenWeatherMap_ ist das jeweils der erste Eintrag.
 
 Hinweis zu _with_conditions_: diese werden alle, durch Komma getrennt, übernommen.
+
+Hinweis zu _with_summary_ und _with_current_condition_: Symbole und Bewölkung erscheinen in den HTML-Boxen nur, wenn _with_icons_ bzw. _with_cloudiness_ aktiviert sind.
 
 Erläuterung zu _summary_script_:
 mit diesem Scripten kann man eine alternative Darstellung realisieren.
