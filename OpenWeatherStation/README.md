@@ -31,7 +31,7 @@ In IP-Symcon nun _Instanz hinzufügen_ (_CTRL+1_) auswählen unter der Kategorie
 Da es bei _OpenWeather_ kein Web-Interface sondern nur ein API-Interface gibt, um eine Station zu registrieren, ist eine mehrere Schritte erforderlich.
 
 1. Ausfüllen der Daten der Station (externe ID, Name sowie geographische Position und Höhe) im Konfigurationsformular.
-2. Erstellen eines kleines PHP-Scripts (siehe _OpenWeatherStation_RegisterStation()_) und auѕführen
+2. Erstellen eines kleines PHP-Scripts (siehe _OpenWeatherStation_RegisterStation()_) und ausführen
 3. die zurückgelieferte _ID_ als Stations-ID im Konfigurationsformular eintragen.
 
 Spätere Anpassungen der Daten zur Stationn kann man über _OpenWeatherStation_UpdateStation()_ durchführen.

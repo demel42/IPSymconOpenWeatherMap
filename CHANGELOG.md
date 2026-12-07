@@ -1,5 +1,10 @@
 # Versions-Historie
 
+- 2.20.1 @ 07.12.2026 12:28
+  - Fix: Schreibfehler in der Dokumentation
+  - interne Änderungen
+    - GitHub-Action (Style-Check) entfernt
+
 - 2.20 @ 05.12.2026 10:55
   - Neu (OpenWeatherOneCall): Unterstützung der One Call API 4.0 (Auswahl „4.0“ unter API-Version); Anzeige der geschätzten API-Aufrufe pro Tag im Konfigurationsformular, mit Warnung oberhalb der 1000 freien Aufrufe
   - Änderung: bei HTTP-Fehlern wird die Fehlermeldung von OpenWeatherMap mit ins Log übernommen
