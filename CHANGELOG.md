@@ -1,5 +1,10 @@
 # Versions-Historie
 
+- 2.22 @ 14.12.2026 15:25
+  - Neu (OpenWeatherData, OpenWeatherOneCall): Darstellungen statt Variablenprofilen (ab Symcon 9.0), wählbar per Instanz-Eigenschaft; Voreinstellung bei neuen Instanzen Darstellungen, bestehende Instanzen behalten die Variablenprofile; betrifft alle Variablen mit eigenen Variablenprofilen
+  - update submodule CommonStubs
+    - Darstellungen statt Variablenprofilen: `CommonMaintainVariable()`, `VarProfile2Presentation()`, `IsNewInstance()` u. a.
+
 - 2.21 @ 14.12.2026 14:56
   - Neu: Einstellungen zur Kommunikation (Timeout eines HTTP-Aufrufs, Anzahl der Wiederholungen nach einem Kommunikationsfehler, Pause zwischen den Versuchen); Voreinstellung 15s Timeout (bisher 30s), 2 Wiederholungen, 1s Pause
   - Änderung (OpenWeatherOneCall): bei API-Version 4.0 werden bei einem gescheiterten Abruf einer Vorhersage die übrigen Daten trotzdem übernommen

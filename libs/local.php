@@ -42,35 +42,240 @@ trait OpenWeatherMapLocalLib
         return $class;
     }
 
+    // Definition der eigenen Variablenprofile (für CreateVarProfile() bzw. VarProfile2Presentation())
+    private function ModuleVarProfile(string $ident)
+    {
+        switch ($ident) {
+            case 'OpenWeatherMap.Temperatur':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' °C',
+                    'min'          => -25,
+                    'max'          => 45,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => 'Temperature',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.Humidity':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' %',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Drops',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.absHumidity':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' g/m³',
+                    'min'          => 0,
+                    'max'          => 80,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Drops',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.Dewpoint':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' °C',
+                    'min'          => -10,
+                    'max'          => 40,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Drops',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.Heatindex':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' °C',
+                    'min'          => 0,
+                    'max'          => 60,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Temperature',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.Pressure':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' mbar',
+                    'min'          => 500,
+                    'max'          => 1200,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Gauge',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.UVIndex':
+                $associations = [
+                    ['Wert' =>  0, 'Name' => '%.1f', 'Farbe' => 0x80FF00],
+                    ['Wert' => 3, 'Name' => '%.1f', 'Farbe' => 0xFFFF00],
+                    ['Wert' => 6, 'Name' => '%.1f', 'Farbe' => 0xFF8040],
+                    ['Wert' => 8, 'Name' => '%.1f', 'Farbe' => 0xFF0000],
+                    ['Wert' => 11, 'Name' => '%.1f', 'Farbe' => 0xFF00FF],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 12,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Sun',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'OpenWeatherMap.WindSpeed':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' km/h',
+                    'min'          => 0,
+                    'max'          => 150,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => 'WindSpeed',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.WindStrength':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' bft',
+                    'min'          => 0,
+                    'max'          => 13,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'WindSpeed',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.WindAngle':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' °',
+                    'min'          => 0,
+                    'max'          => 360,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'WindDirection',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.WindDirection':
+                $def = [
+                    'varType'      => VARIABLETYPE_STRING,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'WindDirection',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.Rainfall':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' mm',
+                    'min'          => 0,
+                    'max'          => 60,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => 'Rainfall',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.RainProbability':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' %',
+                    'min'          => 0,
+                    'max'          => 100,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Rainfall',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.Snowfall':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' mm',
+                    'min'          => 0,
+                    'max'          => 60,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => 'Snow',
+                    'associations' => [],
+                ];
+                break;
+            case 'OpenWeatherMap.Cloudiness':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' %',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Cloud',
+                    'associations' => [],
+                ];
+                break;
+            default:
+                $def = false;
+                break;
+        }
+        return $def;
+    }
+
     private function InstallVarProfiles(bool $reInstall = false)
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
         }
 
-        $this->CreateVarProfile('OpenWeatherMap.Temperatur', VARIABLETYPE_FLOAT, ' °C', -25, 45, 0, 1, 'Temperature', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.Humidity', VARIABLETYPE_FLOAT, ' %', 0, 0, 0, 0, 'Drops', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.absHumidity', VARIABLETYPE_FLOAT, ' g/m³', 0, 80, 0, 0, 'Drops', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.Dewpoint', VARIABLETYPE_FLOAT, ' °C', -10, 40, 0, 0, 'Drops', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.Heatindex', VARIABLETYPE_FLOAT, ' °C', 0, 60, 0, 0, 'Temperature', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.Pressure', VARIABLETYPE_FLOAT, ' mbar', 500, 1200, 0, 0, 'Gauge', [], $reInstall);
-
-        $associations = [
-            ['Wert' =>  0, 'Name' => '%.1f', 'Farbe' => 0x80FF00],
-            ['Wert' => 3, 'Name' => '%.1f', 'Farbe' => 0xFFFF00],
-            ['Wert' => 6, 'Name' => '%.1f', 'Farbe' => 0xFF8040],
-            ['Wert' => 8, 'Name' => '%.1f', 'Farbe' => 0xFF0000],
-            ['Wert' => 11, 'Name' => '%.1f', 'Farbe' => 0xFF00FF],
+        $idents = [
+            'OpenWeatherMap.Temperatur',
+            'OpenWeatherMap.Humidity',
+            'OpenWeatherMap.absHumidity',
+            'OpenWeatherMap.Dewpoint',
+            'OpenWeatherMap.Heatindex',
+            'OpenWeatherMap.Pressure',
+            'OpenWeatherMap.UVIndex',
+            'OpenWeatherMap.WindSpeed',
+            'OpenWeatherMap.WindStrength',
+            'OpenWeatherMap.WindAngle',
+            'OpenWeatherMap.WindDirection',
+            'OpenWeatherMap.Rainfall',
+            'OpenWeatherMap.RainProbability',
+            'OpenWeatherMap.Snowfall',
+            'OpenWeatherMap.Cloudiness',
         ];
-        $this->CreateVarProfile('OpenWeatherMap.UVIndex', VARIABLETYPE_FLOAT, '', 0, 12, 0, 0, 'Sun', $associations, $reInstall);
+        foreach ($idents as $ident) {
+            $def = $this->ModuleVarProfile($ident);
+            $this->CreateVarProfile($ident, $def['varType'], $def['suffix'], $def['min'], $def['max'], $def['stepSize'], $def['digits'], $def['icon'], $def['associations'], $reInstall);
+        }
+    }
 
-        $this->CreateVarProfile('OpenWeatherMap.WindSpeed', VARIABLETYPE_FLOAT, ' km/h', 0, 150, 0, 1, 'WindSpeed', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.WindStrength', VARIABLETYPE_INTEGER, ' bft', 0, 13, 0, 0, 'WindSpeed', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.WindAngle', VARIABLETYPE_INTEGER, ' °', 0, 360, 0, 0, 'WindDirection', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.WindDirection', VARIABLETYPE_STRING, '', 0, 0, 0, 0, 'WindDirection', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.Rainfall', VARIABLETYPE_FLOAT, ' mm', 0, 60, 0, 1, 'Rainfall', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.RainProbability', VARIABLETYPE_FLOAT, ' %', 0, 100, 0, 0, 'Rainfall', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.Snowfall', VARIABLETYPE_FLOAT, ' mm', 0, 60, 0, 1, 'Snow', [], $reInstall);
-        $this->CreateVarProfile('OpenWeatherMap.Cloudiness', VARIABLETYPE_FLOAT, ' %', 0, 0, 0, 0, 'Cloud', [], $reInstall);
+    // Darstellung statt Variablenprofil (aufgerufen von CommonMaintainVariable(), nur wenn Darstellungen gewählt sind)
+    private function ModuleMaintainVariable(string $ident, string $profile, bool $withAction)
+    {
+        $def = $this->ModuleVarProfile($profile);
+        if ($def == false) {
+            return null;
+        }
+        return $this->VarProfile2Presentation($def, $withAction);
     }
 }

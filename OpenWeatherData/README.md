@@ -125,6 +125,8 @@ ermittelt aus der Windstärke (in bft) die korrespondierende Bezeichnung gemäß
 | curl_exec_timeout         | integer | 15           | Timeout eines HTTP-Aufrufs in Sekunden |
 | curl_exec_attempts        | integer | 2            | Anzahl der Wiederholungen nach einem Kommunikationsfehler |
 | curl_exec_delay           | float   | 1            | Pause zwischen den Versuchen in Sekunden |
+|                           |         |              |                                            |
+| use_presentation          | boolean | (s. Text)    | Darstellungen statt Variablenprofilen verwenden (ab Symcon 9.0) |
 
 Wenn _longitude_ und _latitude_ auf **0** stehen, werden die Daten aus der ersten gefundenen Instanz des Moduls _Location Control_ verwendet.
 Die, Angabe von _altitude_ ist nur erforderlich zur Berechnung des absoluten Luftdrucks.
@@ -165,6 +167,8 @@ echo $html;
 | Bezeichnung                  | Beschreibung              |
 | :--------------------------: | :-----------------------: |
 | Aktualiseren                 | Wetterdaten aktualisieren |
+
+Zu _use_presentation_: ab Symcon 9.0 erhalten die Variablen mit eigenen Variablenprofilen (`OpenWeatherMap.*`) eine Darstellung (_Wertanzeige_ mit Suffix, Nachkommastellen und Symbol); Standardprofile (`~UnixTimestamp`, `~HTMLBox`) bleiben. Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
 
 ### Variablenprofile
 
