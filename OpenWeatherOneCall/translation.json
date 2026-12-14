@@ -65,6 +65,12 @@
 			"Begin of daily forecast-period": "Beginn des täglichen Vorhersage-Zeitraumes",
 
 			"Collect data of API calls": "Daten von API-Aufrufen sammeln",
+			"Communication": "Kommunikation",
+			"Behavior of HTTP requests at the technical level": "Verhalten von HTTP-Anfragen auf technischer Ebene",
+			"Timeout of an HTTP call": "Timeout eines HTTP-Aufrufs",
+			"Number of attempts after communication failure": "Anzahl der Versuche nach Kommunikationsfehler",
+			"Delay between attempts": "Verzögerung zwischen den Versuchen",
+			"Seconds": "Sekunden",
 
 			"__variables__": "",
 			"absolute humidity": "absolute Luftfeuchtigkeit",
@@ -145,6 +151,17 @@
 			"Estimated API calls per day": "Geschätzte API-Aufrufe pro Tag",
 			"more than the 1000 free calls per day, additional calls are charged!":
 				"mehr als die 1000 freien Aufrufe pro Tag, weitere Aufrufe sind kostenpflichtig!",
+			"Retrieval of forecasts": "Abruf der Vorhersagen",
+			"With API version 4.0, each forecast is a separate API call; a forecast is only retrieved again after the minimum interval, in between the last retrieved data is used (0 = with every update)":
+				"Bei API-Version 4.0 ist jede Vorhersage ein eigener API-Aufruf; eine Vorhersage wird erst nach dem Mindestabstand erneut abgerufen, dazwischen werden die zuletzt abgerufenen Daten verwendet (0 = bei jeder Aktualisierung)",
+			"A longer interval reduces the number of API calls and also the number of failed retrievals (the daily forecast changes only every few hours, the hourly forecast mainly in the next hours)":
+				"Ein längerer Abstand verringert die Anzahl der API-Aufrufe und auch die Anzahl gescheiterter Abrufe (die Tagesvorhersage ändert sich nur alle paar Stunden, die Stundenvorhersage vor allem in den nächsten Stunden)",
+			"Minimum interval of minutely forecast": "Mindestabstand der Minutenvorhersage",
+			"Minimum interval of hourly forecast": "Mindestabstand der Stundenvorhersage",
+			"Minimum interval of daily forecast": "Mindestabstand der Tagesvorhersage",
+			"If retrieving a forecast fails, the last retrieved data is kept; an error is only reported if this data is older than":
+				"Scheitert der Abruf einer Vorhersage, bleiben die zuletzt abgerufenen Daten erhalten; ein Fehler wird erst gemeldet, wenn diese Daten älter sind als",
+			"Maximum age of a forecast": "Maximales Alter einer Vorhersage",
 			"__end__": ""
 		}
 	}

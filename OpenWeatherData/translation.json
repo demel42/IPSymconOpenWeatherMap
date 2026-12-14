@@ -52,6 +52,12 @@
 				"Hinweis: Die Aktualisierungsfrequenz des OpenWeather-Modells ist nicht höher als einmal in 10 Minuten (https://openweathermap.org/appid)",
 
 			"Collect data of API calls": "Daten von API-Aufrufen sammeln",
+			"Communication": "Kommunikation",
+			"Behavior of HTTP requests at the technical level": "Verhalten von HTTP-Anfragen auf technischer Ebene",
+			"Timeout of an HTTP call": "Timeout eines HTTP-Aufrufs",
+			"Number of attempts after communication failure": "Anzahl der Versuche nach Kommunikationsfehler",
+			"Delay between attempts": "Verzögerung zwischen den Versuchen",
+			"Seconds": "Sekunden",
 
 			"__variables__": "",
 			"absolute humidity": "absolute Luftfeuchtigkeit",

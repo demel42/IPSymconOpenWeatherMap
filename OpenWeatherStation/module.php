@@ -55,6 +55,10 @@ class OpenWeatherStation extends IPSModule
 
         $this->RegisterPropertyInteger('transmit_interval', 5);
 
+        $this->RegisterPropertyInteger('curl_exec_timeout', 15);
+        $this->RegisterPropertyInteger('curl_exec_attempts', 2);
+        $this->RegisterPropertyFloat('curl_exec_delay', 1);
+
         $this->RegisterPropertyBoolean('collectApiCallStats', true);
 
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
@@ -306,6 +310,39 @@ class OpenWeatherStation extends IPSModule
             'suffix'  => 'Minutes',
             'name'    => 'transmit_interval',
             'caption' => 'Transmission interval'
+        ];
+
+        $formElements[] = [
+            'type'    => 'ExpansionPanel',
+            'items'   => [
+                [
+                    'type'    => 'Label',
+                    'caption' => 'Behavior of HTTP requests at the technical level'
+                ],
+                [
+                    'type'    => 'NumberSpinner',
+                    'minimum' => 1,
+                    'suffix'  => 'Seconds',
+                    'name'    => 'curl_exec_timeout',
+                    'caption' => 'Timeout of an HTTP call'
+                ],
+                [
+                    'type'    => 'NumberSpinner',
+                    'minimum' => 0,
+                    'name'    => 'curl_exec_attempts',
+                    'caption' => 'Number of attempts after communication failure'
+                ],
+                [
+                    'type'     => 'NumberSpinner',
+                    'minimum'  => 0.1,
+                    'maximum'  => 60,
+                    'digits'   => 1,
+                    'suffix'   => 'Seconds',
+                    'name'     => 'curl_exec_delay',
+                    'caption'  => 'Delay between attempts'
+                ],
+            ],
+            'caption' => 'Communication'
         ];
 
         $formElements[] = [
@@ -612,6 +649,10 @@ class OpenWeatherStation extends IPSModule
 
     private function do_HttpRequest($cmd, $args, $postdata, $mode, &$result)
     {
+        $curl_exec_timeout = $this->ReadPropertyInteger('curl_exec_timeout');
+        $curl_exec_attempts = $this->ReadPropertyInteger('curl_exec_attempts');
+        $curl_exec_delay = $this->ReadPropertyFloat('curl_exec_delay');
+
         $result = '';
 
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
@@ -667,17 +708,28 @@ class OpenWeatherStation extends IPSModule
         }
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-        $cdata = curl_exec($ch);
-        $cerrno = curl_errno($ch);
-        $cerror = $cerrno ? curl_error($ch) : '';
-        $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_setopt($ch, CURLOPT_TIMEOUT, $curl_exec_timeout);
+
+        $attempt = 0;
+        do {
+            $attempt++;
+            $cdata = curl_exec($ch);
+            $cerrno = curl_errno($ch);
+            $cerror = $cerrno ? curl_error($ch) : '';
+            $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            if ($cerrno) {
+                $this->SendDebug(__FUNCTION__, ' => attempt=' . $attempt . ', got curl-errno ' . $cerrno . ' (' . $cerror . ')', 0);
+                if ($attempt <= $curl_exec_attempts) {
+                    IPS_Sleep((int) floor($curl_exec_delay * 1000));
+                }
+            }
+        } while ($cerrno && $attempt <= $curl_exec_attempts);
         if (IPS_GetKernelVersion() < 8.5) {
             curl_close($ch);
         }
 
         $duration = round(microtime(true) - $time_start, 2);
-        $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's', 0);
+        $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's, attempts=' . $attempt, 0);
         $this->SendDebug(__FUNCTION__, '    cdata=' . $cdata, 0);
 
         $statuscode = 0;

@@ -171,6 +171,10 @@ echo print_r($r, true) . PHP_EOL;
 | convert_script            | integer | 0            | ID eines Scriptes zur Umrechnung von Messwerten |
 |                           |         |              |                                            |
 | update_interval           | integer | 60           | Aktualisierungsintervall in Minuten        |
+|                           |         |              |                                            |
+| curl_exec_timeout         | integer | 15           | Timeout eines HTTP-Aufrufs in Sekunden |
+| curl_exec_attempts        | integer | 2            | Anzahl der Wiederholungen nach einem Kommunikationsfehler |
+| curl_exec_delay           | float   | 1            | Pause zwischen den Versuchen in Sekunden |
 
 Wenn _longitude_ und _latitude_ auf **0** stehen, werden die Daten aus dem Modul _Location_ verwendet. Die Angabe von _altitude_ ist nur erforderlich zur Berechnung des absoluten Luftdrucks.
 

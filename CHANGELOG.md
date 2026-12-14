@@ -1,5 +1,12 @@
 # Versions-Historie
 
+- 2.21 @ 14.12.2026 14:56
+  - Neu: Einstellungen zur Kommunikation (Timeout eines HTTP-Aufrufs, Anzahl der Wiederholungen nach einem Kommunikationsfehler, Pause zwischen den Versuchen); Voreinstellung 15s Timeout (bisher 30s), 2 Wiederholungen, 1s Pause
+  - Änderung (OpenWeatherOneCall): bei API-Version 4.0 werden bei einem gescheiterten Abruf einer Vorhersage die übrigen Daten trotzdem übernommen
+  - Neu (OpenWeatherOneCall): bei API-Version 4.0 Mindestabstand der Abrufe je Vorhersage (Voreinstellung: täglich 60 Minuten, minütlich/stündlich bei jeder Aktualisierung); dazwischen und bei einem gescheiterten Abruf werden die zuletzt abgerufenen Daten verwendet, Fehlerstatus und Warnung im Log erst, wenn diese älter als 3 Stunden (einstellbar) sind; die Variablen einer Vorhersage werden nur nach einem Abruf geschrieben; die tägliche Vorhersage wird nach einem Tageswechsel immer neu abgerufen; die Schaltfläche „Aktualisieren“ ruft immer alles ab
+  - Fix (OpenWeatherOneCall): eine Antwort der API 4.0 ohne Einträge oder mit Lücken in der stündlichen bzw. täglichen Vorhersage wurde als erfolgreicher Abruf gewertet
+  - Fix (OpenWeatherOneCall): bei API-Version 4.0 enthielt die Tagesvorhersage kurz nach Mitternacht als ersten Tag noch den Vortag
+
 - 2.20.1 @ 07.12.2026 12:28
   - Fix: Schreibfehler in der Dokumentation
   - interne Änderungen

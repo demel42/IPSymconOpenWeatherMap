@@ -121,6 +121,10 @@ ermittelt aus der Windstärke (in bft) die korrespondierende Bezeichnung gemäß
 | hourly_forecast_count     | integer | 0            | Anzahl der Vorhersagen (max. 5 Tage alle 3 Stunden) |
 |                           |         |              |                                            |
 | update_interval           | integer | 60           | Aktualisierungsintervall in Minuten        |
+|                           |         |              |                                            |
+| curl_exec_timeout         | integer | 15           | Timeout eines HTTP-Aufrufs in Sekunden |
+| curl_exec_attempts        | integer | 2            | Anzahl der Wiederholungen nach einem Kommunikationsfehler |
+| curl_exec_delay           | float   | 1            | Pause zwischen den Versuchen in Sekunden |
 
 Wenn _longitude_ und _latitude_ auf **0** stehen, werden die Daten aus der ersten gefundenen Instanz des Moduls _Location Control_ verwendet.
 Die, Angabe von _altitude_ ist nur erforderlich zur Berechnung des absoluten Luftdrucks.

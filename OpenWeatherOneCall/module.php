@@ -78,6 +78,16 @@ class OpenWeatherOneCall extends IPSModule
 
         $this->RegisterPropertyInteger('update_interval', 15);
 
+        // nur API 4.0: Mindestabstand der Abrufe je Vorhersage (0 = bei jeder Aktualisierung) und maximales Alter der zwischengespeicherten Vorhersage
+        $this->RegisterPropertyInteger('minutely_forecast_interval', 0);
+        $this->RegisterPropertyInteger('hourly_forecast_interval', 0);
+        $this->RegisterPropertyInteger('daily_forecast_interval', 60);
+        $this->RegisterPropertyInteger('forecast_max_age', 180);
+
+        $this->RegisterPropertyInteger('curl_exec_timeout', 15);
+        $this->RegisterPropertyInteger('curl_exec_attempts', 2);
+        $this->RegisterPropertyFloat('curl_exec_delay', 1);
+
         $this->RegisterPropertyBoolean('collectApiCallStats', true);
 
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
@@ -86,6 +96,7 @@ class OpenWeatherOneCall extends IPSModule
         $this->InstallVarProfiles(false);
 
         $this->SetMultiBuffer('Data', '');
+        $this->SetMultiBuffer('ForecastCache', '');
 
         $this->RegisterTimer('UpdateData', 0, $this->GetModulePrefix() . '_UpdateData(' . $this->InstanceID . ');');
 
@@ -289,6 +300,9 @@ class OpenWeatherOneCall extends IPSModule
         parent::ApplyChanges();
 
         $this->MaintainReferences();
+
+        // Einstellungen (Ort, Sprache, Anzahl ...) können sich geändert haben
+        $this->SetMultiBuffer('ForecastCache', '');
 
         if ($this->CheckPrerequisites() != false) {
             $this->MaintainTimer('UpdateData', 0);
@@ -526,7 +540,8 @@ class OpenWeatherOneCall extends IPSModule
                                     'value'   => self::$API_VERSION_4_0,
                                 ],
                             ],
-                            'caption' => 'API version',
+                            'onChange' => 'IPS_RequestAction($id, "UpdateFormField4ApiVersion", $api_version);',
+                            'caption'  => 'API version',
                         ],
                         [
                             'type'    => 'Label',
@@ -699,6 +714,56 @@ class OpenWeatherOneCall extends IPSModule
             ],
         ];
 
+        $api_version = $this->ReadPropertyInteger('api_version');
+        $formElements[] = [
+            'type'    => 'ExpansionPanel',
+            'name'    => 'forecast_retrieval',
+            'visible' => $api_version == self::$API_VERSION_4_0,
+            'items'   => [
+                [
+                    'type'    => 'Label',
+                    'caption' => 'With API version 4.0, each forecast is a separate API call; a forecast is only retrieved again after the minimum interval, in between the last retrieved data is used (0 = with every update)'
+                ],
+                [
+                    'type'    => 'Label',
+                    'caption' => 'A longer interval reduces the number of API calls and also the number of failed retrievals (the daily forecast changes only every few hours, the hourly forecast mainly in the next hours)'
+                ],
+                [
+                    'type'    => 'NumberSpinner',
+                    'minimum' => 0,
+                    'suffix'  => 'Minutes',
+                    'name'    => 'minutely_forecast_interval',
+                    'caption' => 'Minimum interval of minutely forecast'
+                ],
+                [
+                    'type'    => 'NumberSpinner',
+                    'minimum' => 0,
+                    'suffix'  => 'Minutes',
+                    'name'    => 'hourly_forecast_interval',
+                    'caption' => 'Minimum interval of hourly forecast'
+                ],
+                [
+                    'type'    => 'NumberSpinner',
+                    'minimum' => 0,
+                    'suffix'  => 'Minutes',
+                    'name'    => 'daily_forecast_interval',
+                    'caption' => 'Minimum interval of daily forecast'
+                ],
+                [
+                    'type'    => 'Label',
+                    'caption' => 'If retrieving a forecast fails, the last retrieved data is kept; an error is only reported if this data is older than'
+                ],
+                [
+                    'type'    => 'NumberSpinner',
+                    'minimum' => 0,
+                    'suffix'  => 'Minutes',
+                    'name'    => 'forecast_max_age',
+                    'caption' => 'Maximum age of a forecast'
+                ],
+            ],
+            'caption' => 'Retrieval of forecasts',
+        ];
+
         $calls = $this->EstimateApiCallsPerDay();
         $caption = $this->Translate('Estimated API calls per day') . ': ' . $calls;
         if ($calls > 1000) {
@@ -708,6 +773,39 @@ class OpenWeatherOneCall extends IPSModule
             'type'    => 'Label',
             'bold'    => $calls > 1000,
             'caption' => $caption,
+        ];
+
+        $formElements[] = [
+            'type'    => 'ExpansionPanel',
+            'items'   => [
+                [
+                    'type'    => 'Label',
+                    'caption' => 'Behavior of HTTP requests at the technical level'
+                ],
+                [
+                    'type'    => 'NumberSpinner',
+                    'minimum' => 1,
+                    'suffix'  => 'Seconds',
+                    'name'    => 'curl_exec_timeout',
+                    'caption' => 'Timeout of an HTTP call'
+                ],
+                [
+                    'type'    => 'NumberSpinner',
+                    'minimum' => 0,
+                    'name'    => 'curl_exec_attempts',
+                    'caption' => 'Number of attempts after communication failure'
+                ],
+                [
+                    'type'     => 'NumberSpinner',
+                    'minimum'  => 0.1,
+                    'maximum'  => 60,
+                    'digits'   => 1,
+                    'suffix'   => 'Seconds',
+                    'name'     => 'curl_exec_delay',
+                    'caption'  => 'Delay between attempts'
+                ],
+            ],
+            'caption' => 'Communication'
         ];
 
         $formElements[] = [
@@ -735,7 +833,7 @@ class OpenWeatherOneCall extends IPSModule
         $formActions[] = [
             'type'    => 'Button',
             'caption' => 'Update weatherdata',
-            'onClick' => $this->GetModulePrefix() . '_UpdateData($id);'
+            'onClick' => 'IPS_RequestAction($id, "UpdateDataForced", true);'
         ];
 
         $items = [
@@ -766,12 +864,22 @@ class OpenWeatherOneCall extends IPSModule
             return;
         }
 
+        // Formular: auch bei inaktiver Instanz
+        if ($Ident == 'UpdateFormField4ApiVersion') {
+            $this->UpdateFormField('forecast_retrieval', 'visible', $Value == self::$API_VERSION_4_0);
+            return;
+        }
+
         if ($this->GetStatus() == IS_INACTIVE) {
             $this->SendDebug(__FUNCTION__, 'instance is inactive, skip', 0);
             return;
         }
 
         switch ($Ident) {
+            case 'UpdateDataForced':
+                // Schaltfläche: alles abrufen, ohne Rücksicht auf den Mindestabstand der Vorhersagen
+                $this->DoUpdateData(true);
+                break;
             default:
                 $this->SendDebug(__FUNCTION__, 'invalid ident ' . $Ident, 0);
                 break;
@@ -786,6 +894,12 @@ class OpenWeatherOneCall extends IPSModule
     }
 
     public function UpdateData()
+    {
+        $this->DoUpdateData(false);
+    }
+
+    // $force: bei API 4.0 alle Vorhersagen abrufen, auch wenn der Mindestabstand noch nicht erreicht ist
+    private function DoUpdateData(bool $force)
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -834,6 +948,11 @@ class OpenWeatherOneCall extends IPSModule
             $args['exclude'] = implode(',', $excludeS);
         }
 
+        // bei API 4.0: Teile (minutely, hourly, daily), deren Abruf gescheitert ist
+        $failed = [];
+        // bei API 4.0: Teile, die nicht abgerufen wurden, sondern aus dem Zwischenspeicher stammen (Variablen werden nicht geschrieben)
+        $cachedS = [];
+
         $api_version = $this->ReadPropertyInteger('api_version');
         if ($api_version == self::$API_VERSION_4_0) {
             unset($args['exclude']);
@@ -842,7 +961,7 @@ class OpenWeatherOneCall extends IPSModule
                 'hourly'   => $hourly_forecast_count,
                 'daily'    => $daily_forecast_count,
             ];
-            $jdata = $this->GetOneCall4Data($args, $counts);
+            $jdata = $this->GetOneCall4Data($args, $counts, $force, $failed, $cachedS);
         } else {
             if ($api_version == self::$API_VERSION_3_0) {
                 $endpoint = 'data/3.0/onecall';
@@ -980,6 +1099,10 @@ class OpenWeatherOneCall extends IPSModule
         }
 
         $minutely_forecast_count = $this->ReadPropertyInteger('minutely_forecast_count');
+        if (in_array('minutely', $cachedS)) {
+            $this->SendDebug(__FUNCTION__, 'minutely: from cache, variables unchanged', 0);
+            $minutely_forecast_count = 0;
+        }
         for ($i = 0; $i < $minutely_forecast_count; $i++) {
             $pre = 'MinutelyForecast';
             $post = '_' . sprintf('%02d', $i);
@@ -999,6 +1122,10 @@ class OpenWeatherOneCall extends IPSModule
         }
 
         $hourly_forecast_count = $this->ReadPropertyInteger('hourly_forecast_count');
+        if (in_array('hourly', $cachedS)) {
+            $this->SendDebug(__FUNCTION__, 'hourly: from cache, variables unchanged', 0);
+            $hourly_forecast_count = 0;
+        }
         for ($i = 0; $i < $hourly_forecast_count; $i++) {
             $pre = 'HourlyForecast';
             $post = '_' . sprintf('%02d', $i);
@@ -1102,6 +1229,10 @@ class OpenWeatherOneCall extends IPSModule
         }
 
         $daily_forecast_count = $this->ReadPropertyInteger('daily_forecast_count');
+        if (in_array('daily', $cachedS)) {
+            $this->SendDebug(__FUNCTION__, 'daily: from cache, variables unchanged', 0);
+            $daily_forecast_count = 0;
+        }
         for ($i = 0; $i < $daily_forecast_count; $i++) {
             $pre = 'DailyForecast';
             $post = '_' . sprintf('%02d', $i);
@@ -1218,17 +1349,41 @@ class OpenWeatherOneCall extends IPSModule
 
         $this->SetValue('LastMeasurement', $timestamp);
 
+        if ($failed != []) {
+            // fehlende Teile aus dem letzten Abruf übernehmen (wie die Variablen, die ihren Wert behalten), falls nicht schon aus dem Zwischenspeicher
+            $old = @json_decode($this->GetMultiBuffer('Data'), true);
+            foreach ($failed as $key) {
+                if (isset($jdata[$key]) == false && is_array($old) && isset($old[$key])) {
+                    $jdata[$key] = $old[$key];
+                }
+            }
+        }
         $this->SetMultiBuffer('Data', json_encode($jdata));
 
-        $this->MaintainStatus(IS_ACTIVE);
+        if ($failed != []) {
+            // Status (Fehler) wurde von GetOneCall4Data() gesetzt und bleibt erhalten
+            $this->SendDebug(__FUNCTION__, 'incomplete data, failed=' . implode(',', $failed) . ', status=' . $this->GetStatusText(), 0);
+        } else {
+            $this->MaintainStatus(IS_ACTIVE);
+        }
 
         $this->SendDebug(__FUNCTION__, $this->PrintTimer('UpdateData'), 0);
     }
 
     // One Call API 4.0: Daten aus den einzelnen Endpunkten holen und in die Struktur von 3.0 überführen
     // (current, minutely, hourly, daily), damit Auswertung und GetRawData() unverändert bleiben
-    private function GetOneCall4Data(array $args, array $counts)
+    // Vorhersagen werden zwischengespeichert (Buffer 'ForecastCache'): erneuter Abruf erst nach dem Mindestabstand;
+    // scheitert ein Abruf, werden die zwischengespeicherten Daten verwendet, solange sie nicht älter als 'forecast_max_age' sind,
+    // danach steht die Vorhersage in $failed (Status und Log); ohne 'current' gibt es kein Ergebnis
+    // Teile aus dem Zwischenspeicher stehen in $cachedS (die Variablen werden nur nach einem Abruf geschrieben);
+    // die Tagesvorhersage wird nach einem Tageswechsel (Ortszeit) unabhängig vom Mindestabstand neu abgerufen, mit $force alle Vorhersagen
+    private function GetOneCall4Data(array $args, array $counts, bool $force, &$failed, &$cachedS)
     {
+        $failed = [];
+        $cachedS = [];
+
+        $now = time();
+
         $base = 'data/4.0/onecall/';
 
         $jdata = $this->do_HttpRequest($base . 'current', $args);
@@ -1250,26 +1405,106 @@ class OpenWeatherOneCall extends IPSModule
             'current'         => $current,
         ];
 
+        $cache = @json_decode($this->GetMultiBuffer('ForecastCache'), true);
+        if (is_array($cache) == false) {
+            $cache = [];
+        }
+
+        $forecast_max_age = $this->ReadPropertyInteger('forecast_max_age');
+        $curl_exec_attempts = $this->ReadPropertyInteger('curl_exec_attempts');
+
+        try {
+            $dtz = new DateTimeZone($result['timezone'] != '' ? $result['timezone'] : date_default_timezone_get());
+        } catch (\Exception $e) {
+            $dtz = new DateTimeZone(date_default_timezone_get());
+        }
+
         $timelines = [
             'minutely' => 'timeline/1min',
             'hourly'   => 'timeline/1h',
             'daily'    => 'timeline/1day',
         ];
+        // Abstand der Einträge in Sekunden ('dt' wie geliefert, d.h. volle Stunde bzw. 00:00 UTC) zur Prüfung auf Lücken
+        $steps = [
+            'hourly' => 3600,
+            'daily'  => 86400,
+        ];
         foreach ($timelines as $key => $endpoint) {
             $count = $counts[$key] ?? 0;
             if ($count == 0) {
+                unset($cache[$key]);
                 continue;
             }
-            $data = $this->GetOneCall4Timeline($base . $endpoint, $args, $count);
-            if ($data === false) {
-                return '';
+            // täglich: einen Tag mehr holen, da der erste Eintrag kurz nach Mitternacht noch der Vortag sein kann (s. SelectDailyForecast())
+            $need = $key == 'daily' ? $count + 1 : $count;
+
+            $interval = $this->ReadPropertyInteger($key . '_forecast_interval');
+
+            $tstamp = (int) $this->GetArrayElem($cache, $key . '.tstamp', 0);
+            $cached = (array) $this->GetArrayElem($cache, $key . '.data', []);
+            $warned = (bool) $this->GetArrayElem($cache, $key . '.warned', false);
+            $age = $now - $tstamp;
+            $usable = $tstamp > 0 && count($cached) >= $need;
+
+            // täglich: nach einem Tageswechsel neu abrufen, damit der erste Eintrag wieder der heutige Tag ist
+            $day_changed = false;
+            if ($key == 'daily' && $tstamp > 0) {
+                $last = new DateTime('@' . $tstamp);
+                $last->setTimezone($dtz);
+                $today = new DateTime('now', $dtz);
+                $day_changed = $last->format('Y-m-d') != $today->format('Y-m-d');
             }
-            if ($key == 'daily') {
-                try {
-                    $dtz = new DateTimeZone($result['timezone'] != '' ? $result['timezone'] : date_default_timezone_get());
-                } catch (\Exception $e) {
-                    $dtz = new DateTimeZone(date_default_timezone_get());
+
+            // Mindestabstand noch nicht erreicht (1 Minute Spielraum, da sich der Timer verschiebt)
+            if ($usable && $force == false && $day_changed == false && $interval > 0 && $age < ($interval * 60 - 60)) {
+                $this->SendDebug(__FUNCTION__, $key . ': use cached data (age=' . $this->seconds2duration($age) . ', interval=' . $interval . 'm)', 0);
+                $result[$key] = $key == 'daily' ? $this->SelectDailyForecast($cached, $count, $dtz) : $cached;
+                $cachedS[] = $key;
+                continue;
+            }
+            if ($force) {
+                $this->SendDebug(__FUNCTION__, $key . ': forced retrieval', 0);
+            } elseif ($day_changed) {
+                $this->SendDebug(__FUNCTION__, $key . ': day changed since last retrieval, retrieve again', 0);
+            }
+
+            // gibt es noch ausreichend aktuelle Daten, wird ein Fehler nur im Debug vermerkt und höchstens einmal wiederholt
+            $tolerate = $usable && $age < ($forecast_max_age * 60);
+            $max_attempts = $tolerate ? min($curl_exec_attempts, 1) : $curl_exec_attempts;
+
+            $error = [];
+            $data = $this->GetOneCall4Timeline($base . $endpoint, $args, $need, $steps[$key] ?? 0, $max_attempts, $error);
+            if ($data === false) {
+                if ($usable) {
+                    $result[$key] = $key == 'daily' ? $this->SelectDailyForecast($cached, $count, $dtz) : $cached;
+                    $cachedS[] = $key;
                 }
+                if ($tolerate) {
+                    $this->SendDebug(__FUNCTION__, $key . ': retrieval failed, use cached data (age=' . $this->seconds2duration($age) . ')', 0);
+                    continue;
+                }
+                $failed[] = $key;
+                $statuscode = (int) ($error['statuscode'] ?? self::$IS_SERVERERROR);
+                $err = (string) ($error['err'] ?? '');
+                $s = 'url=https://api.openweathermap.org/' . $base . $endpoint . ' => statuscode=' . $statuscode . ', err=' . $err;
+                if ($tstamp > 0) {
+                    $s .= ', last valid data from ' . date('d.m.Y H:i:s', $tstamp);
+                }
+                $this->SendDebug(__FUNCTION__, $key . ': ' . $s, 0);
+                // nur einmal ins Log, solange der Fehler besteht
+                if ($warned == false) {
+                    $this->LogMessage($s, KL_WARNING);
+                }
+                $this->MaintainStatus($statuscode);
+                $cache[$key] = [
+                    'tstamp' => $tstamp,
+                    'data'   => $cached,
+                    'warned' => true,
+                ];
+                continue;
+            }
+
+            if ($key == 'daily') {
                 foreach ($data as $i => $ent) {
                     // in 3.0 waren 'rain'/'snow' beim Tag eine Zahl (Tagessumme in mm), in 4.0 ggfs. ein Objekt mit '1h'
                     foreach (['rain', 'snow'] as $fld) {
@@ -1284,21 +1519,64 @@ class OpenWeatherOneCall extends IPSModule
                     }
                 }
             }
-            $result[$key] = $data;
+
+            if ($warned) {
+                $this->LogMessage('url=https://api.openweathermap.org/' . $base . $endpoint . ' => retrieval successful again', KL_MESSAGE);
+            }
+
+            $cache[$key] = [
+                'tstamp' => $now,
+                'data'   => $data,
+                'warned' => false,
+            ];
+            $result[$key] = $key == 'daily' ? $this->SelectDailyForecast($data, $count, $dtz) : $data;
         }
+
+        $this->SetMultiBuffer('ForecastCache', json_encode($cache));
 
         return $result;
     }
 
-    private function GetOneCall4Timeline(string $endpoint, array $args, int $count)
+    // 4.0 liefert die Tage nach UTC, kurz nach Mitternacht (Ortszeit) ist der erste Eintrag daher noch der Vortag;
+    // Einträge vor dem heutigen Tag überspringen ('dt' ist bereits auf 12:00 Ortszeit umgerechnet)
+    private function SelectDailyForecast(array $data, int $count, DateTimeZone $dtz)
+    {
+        $today = new DateTime('today', $dtz);
+        $midnight = $today->getTimestamp();
+        $sel = [];
+        foreach ($data as $ent) {
+            if (isset($ent['dt']) && (int) $ent['dt'] < $midnight) {
+                $this->SendDebug(__FUNCTION__, 'skip entry of ' . date('d.m.Y', (int) $ent['dt']) . ' (before today)', 0);
+                continue;
+            }
+            $sel[] = $ent;
+        }
+        return array_slice($sel, 0, $count);
+    }
+
+    // liefert false bei einem Fehler (Details in $error) oder wenn keine Daten geliefert wurden
+    // $step > 0: die Einträge müssen mit dem aktuellen Zeitraum (bzw. dem davor) beginnen und lückenlos im Abstand $step folgen;
+    // bei Überlastung liefert die API gelegentlich HTTP 200 mit lückenhaften Einträgen, das gilt als gescheiterter Abruf
+    private function GetOneCall4Timeline(string $endpoint, array $args, int $count, int $step, int $max_attempts, &$error)
     {
         $data = [];
         for ($page = 0; $page < self::$API4_MAX_PAGES; $page++) {
-            $jdata = $this->do_HttpRequest($endpoint, $args);
+            $jdata = $this->do_HttpRequest($endpoint, $args, true, $max_attempts, $error);
             if ($jdata == '') {
                 return false;
             }
             $data = array_merge($data, (array) $this->GetArrayElem($jdata, 'data', []));
+            if ($step > 0) {
+                $err = $this->CheckOneCall4Timeline($data, $step);
+                if ($err != '') {
+                    $error = [
+                        'statuscode' => self::$IS_INVALIDDATA,
+                        'err'        => $err,
+                    ];
+                    $this->SendDebug(__FUNCTION__, $endpoint . ': ' . $err, 0);
+                    return false;
+                }
+            }
             if (count($data) >= $count) {
                 break;
             }
@@ -1316,10 +1594,41 @@ class OpenWeatherOneCall extends IPSModule
                 $args['cnt'] = $query['cnt'];
             }
         }
+        if ($data == []) {
+            // kommt gelegentlich vor: HTTP 200, aber leere Liste (ohne Zeitzone)
+            $error = [
+                'statuscode' => self::$IS_INVALIDDATA,
+                'err'        => 'no data',
+            ];
+            $this->SendDebug(__FUNCTION__, $endpoint . ': got no entries', 0);
+            return false;
+        }
         if (count($data) < $count) {
             $this->SendDebug(__FUNCTION__, $endpoint . ': got ' . count($data) . ' of ' . $count . ' entries', 0);
         }
         return array_slice($data, 0, $count);
+    }
+
+    // Prüfung der Einträge einer Zeitreihe: Beginn mit dem aktuellen Zeitraum (bzw. dem davor) und ohne Lücken; liefert '' oder den Fehlertext
+    private function CheckOneCall4Timeline(array $data, int $step)
+    {
+        if ($data == []) {
+            return '';
+        }
+        $now = time();
+        $prev = 0;
+        foreach ($data as $i => $ent) {
+            $dt = (int) ($ent['dt'] ?? 0);
+            if ($i == 0) {
+                if ($dt > $now || $dt <= $now - 2 * $step) {
+                    return 'invalid data (first entry from ' . gmdate('d.m.Y H:i', $dt) . ' UTC)';
+                }
+            } elseif ($dt != $prev + $step) {
+                return 'invalid data (gap after ' . gmdate('d.m.Y H:i', $prev) . ' UTC, next entry from ' . gmdate('d.m.Y H:i', $dt) . ' UTC)';
+            }
+            $prev = $dt;
+        }
+        return '';
     }
 
     // geschätzte Anzahl der API-Aufrufe pro Tag (One Call API 4.0: je Endpunkt und Seite ein Aufruf)
@@ -1332,26 +1641,37 @@ class OpenWeatherOneCall extends IPSModule
 
         $api_version = $this->ReadPropertyInteger('api_version');
         if ($api_version == self::$API_VERSION_4_0) {
-            $calls = 1;
             $counts = [
                 'minutely' => $this->ReadPropertyInteger('minutely_forecast_count'),
                 'hourly'   => $this->ReadPropertyInteger('hourly_forecast_count'),
                 'daily'    => $this->ReadPropertyInteger('daily_forecast_count'),
             ];
+            $n_updates = (int) ceil(1440 / $update_interval);
+            $total = $n_updates;
             foreach ($counts as $key => $count) {
                 if ($count > 0) {
-                    $calls += (int) ceil($count / self::$API4_PAGE_SIZE[$key]);
+                    $need = $key == 'daily' ? $count + 1 : $count;
+                    $pages = (int) ceil($need / self::$API4_PAGE_SIZE[$key]);
+                    // Abruf frühestens nach dem Mindestabstand, aber nur bei einer Aktualisierung
+                    $interval = $this->ReadPropertyInteger($key . '_forecast_interval');
+                    $n_calls = $interval > 0 ? (int) ceil(1440 / (ceil($interval / $update_interval) * $update_interval)) : $n_updates;
+                    $total += $pages * min($n_calls, $n_updates);
                 }
             }
-        } else {
-            $calls = 1;
+            return $total;
         }
 
-        return $calls * (int) ceil(1440 / $update_interval);
+        return (int) ceil(1440 / $update_interval);
     }
 
-    private function do_HttpRequest($cmd, $args)
+    // $quiet: Fehler nicht ins Log und nicht als Status, nur in $error (der Aufrufer entscheidet)
+    // $max_attempts: abweichende Anzahl der Wiederholungen (-1 = Einstellung 'curl_exec_attempts')
+    private function do_HttpRequest($cmd, $args, bool $quiet = false, int $max_attempts = -1, &$error = null)
     {
+        $curl_exec_timeout = $this->ReadPropertyInteger('curl_exec_timeout');
+        $curl_exec_attempts = $max_attempts >= 0 ? $max_attempts : $this->ReadPropertyInteger('curl_exec_attempts');
+        $curl_exec_delay = $this->ReadPropertyFloat('curl_exec_delay');
+
         $appid = $this->ReadPropertyString('appid');
 
         $base_url = 'https://api.openweathermap.org/' . $cmd;
@@ -1375,17 +1695,28 @@ class OpenWeatherOneCall extends IPSModule
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1);
         curl_setopt($ch, CURLOPT_HEADER, 0);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-        $cdata = curl_exec($ch);
-        $cerrno = curl_errno($ch);
-        $cerror = $cerrno ? curl_error($ch) : '';
-        $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_setopt($ch, CURLOPT_TIMEOUT, $curl_exec_timeout);
+
+        $attempt = 0;
+        do {
+            $attempt++;
+            $cdata = curl_exec($ch);
+            $cerrno = curl_errno($ch);
+            $cerror = $cerrno ? curl_error($ch) : '';
+            $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            if ($cerrno) {
+                $this->SendDebug(__FUNCTION__, ' => attempt=' . $attempt . ', got curl-errno ' . $cerrno . ' (' . $cerror . ')', 0);
+                if ($attempt <= $curl_exec_attempts) {
+                    IPS_Sleep((int) floor($curl_exec_delay * 1000));
+                }
+            }
+        } while ($cerrno && $attempt <= $curl_exec_attempts);
         if (IPS_GetKernelVersion() < 8.5) {
             curl_close($ch);
         }
 
         $duration = round(microtime(true) - $time_start, 2);
-        $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's', 0);
+        $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's, attempts=' . $attempt, 0);
         $this->SendDebug(__FUNCTION__, '    cdata=' . $this->MaskSecrets($cdata, [$appid]), 0);
 
         $statuscode = 0;
@@ -1422,10 +1753,16 @@ class OpenWeatherOneCall extends IPSModule
             }
         }
 
+        $error = [
+            'statuscode' => $statuscode,
+            'err'        => $err,
+        ];
         if ($statuscode) {
-            $this->LogMessage('url=' . $base_url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err, 0);
-            $this->MaintainStatus($statuscode);
+            if ($quiet == false) {
+                $this->LogMessage('url=' . $base_url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
+                $this->MaintainStatus($statuscode);
+            }
         }
 
         $collectApiCallStats = $this->ReadPropertyBoolean('collectApiCallStats');
