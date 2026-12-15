@@ -1,5 +1,10 @@
 # Versions-Historie
 
+- 2.22.2 @ 15.12.2026 08:51
+  - update submodule CommonStubs
+    - Darstellungen: Farben als Hintergrund wie im Profil
+    - Statistik der API-Aufrufe: wechselnde Zahlen im Fehlertext von curl vereinheitlicht (gleiche Fehler werden zusammen gezählt)
+
 - 2.22.1 @ 15.12.2026 08:20
   - Änderung (OpenWeatherOneCall): API-Version 4.0 im Konfigurationsformular als experimentell gekennzeichnet; bei Auswahl von 4.0 erscheint ein Hinweis (die tägliche Vorhersage ist derzeit nicht brauchbar), der bestätigt werden muss
 
