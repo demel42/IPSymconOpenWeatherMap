@@ -95,8 +95,6 @@ class OpenWeatherOneCall extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
-        $this->InstallVarProfiles(false);
-
         $this->SetMultiBuffer('Data', '');
         $this->SetMultiBuffer('ForecastCache', '');
 
@@ -300,6 +298,11 @@ class OpenWeatherOneCall extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
 
         $this->MaintainReferences();
 

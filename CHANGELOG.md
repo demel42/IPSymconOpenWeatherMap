@@ -1,5 +1,12 @@
 # Versions-Historie
 
+- 2.22.4 @ 15.12.2026 14:34
+  - Änderung: bei gewählten Darstellungen werden keine Variablenprofile mehr angelegt (OpenWeatherData, OpenWeatherOneCall; OpenWeatherStation verwendet weiterhin Variablenprofile); vorhandene Profile bleiben erhalten
+  - Neu: bei Darstellungen im Experten-Bereich „Nicht mehr benutzte Variablenprofile löschen“ (mit Rückfrage) statt „Variablenprofile erneut einrichten“
+  - update submodule CommonStubs
+    - Schaltfläche „Variablenprofile erneut einrichten“ bzw. „nicht mehr benutzte löschen“ (`DeleteVarProfiles()`)
+    - fehlendes Profil beim Rückfall auf Variablenprofile nachlegen
+
 - 2.22.3 @ 15.12.2026 13:09
   - Änderung (OpenWeatherData, OpenWeatherOneCall): bei gewählten Darstellungen erhalten auch die Variablen mit Standardprofilen eine Darstellung (Zeitpunkt der Messung, HTML-Boxen)
   - update submodule CommonStubs

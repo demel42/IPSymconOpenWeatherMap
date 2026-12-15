@@ -240,13 +240,10 @@ trait OpenWeatherMapLocalLib
         return $def;
     }
 
-    private function InstallVarProfiles(bool $reInstall = false)
+    // Namen der eigenen (statischen) Variablenprofile
+    private function ModuleVarProfileNames()
     {
-        if ($reInstall) {
-            $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
-        }
-
-        $idents = [
+        return [
             'OpenWeatherMap.Temperatur',
             'OpenWeatherMap.Humidity',
             'OpenWeatherMap.absHumidity',
@@ -263,6 +260,15 @@ trait OpenWeatherMapLocalLib
             'OpenWeatherMap.Snowfall',
             'OpenWeatherMap.Cloudiness',
         ];
+    }
+
+    private function InstallVarProfiles(bool $reInstall = false)
+    {
+        if ($reInstall) {
+            $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
+        }
+
+        $idents = $this->ModuleVarProfileNames();
         foreach ($idents as $ident) {
             $def = $this->ModuleVarProfile($ident);
             $this->CreateVarProfile($ident, $def['varType'], $def['suffix'], $def['min'], $def['max'], $def['stepSize'], $def['digits'], $def['icon'], $def['associations'], $reInstall);

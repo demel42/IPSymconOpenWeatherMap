@@ -74,8 +74,6 @@ class OpenWeatherData extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
-        $this->InstallVarProfiles(false);
-
         $this->SetMultiBuffer('Current', '');
         $this->SetMultiBuffer('HourlyForecast', '');
 
@@ -145,6 +143,11 @@ class OpenWeatherData extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
 
         $propertyNames = ['summary_script'];
         $this->MaintainReferences($propertyNames);

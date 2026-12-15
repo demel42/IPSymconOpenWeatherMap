@@ -145,7 +145,7 @@ Hinweis zu _with_icon_ und _with_condition_id_: diese Attribute können in der N
 | :--------------------------: | :-----------------------: |
 | Aktualiseren                 | Wetterdaten aktualisieren; bei API-Version 4.0 werden dabei alle Vorhersagen abgerufen, auch wenn der Mindestabstand noch nicht erreicht ist |
 
-Zu _use_presentation_: ab Symcon 9.0 erhalten die Variablen mit eigenen Variablenprofilen (`OpenWeatherMap.*`) eine Darstellung (_Wertanzeige_ mit Suffix, Nachkommastellen und Symbol; UV-Index mit Intervallen und Farben wie im Profil), ebenso der Zeitpunkt der Messung (`~UnixTimestamp` als _Datum/Uhrzeit_). Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
+Zu _use_presentation_: ab Symcon 9.0 erhalten die Variablen mit eigenen Variablenprofilen (`OpenWeatherMap.*`) eine Darstellung (_Wertanzeige_ mit Suffix, Nachkommastellen und Symbol; UV-Index mit Intervallen und Farben wie im Profil), ebenso der Zeitpunkt der Messung (`~UnixTimestamp` als _Datum/Uhrzeit_). Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft). Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
 
 ### Variablenprofile
 
