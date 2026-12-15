@@ -377,7 +377,7 @@ class OpenWeatherOneCall extends IPSModule
             $pre = 'MinutelyForecast';
             $post = '_' . sprintf('%02d', $i);
 
-            $this->MaintainVariable($pre . 'Begin' . $post, $this->Translate('Begin of minutely forecast-period') . $s, VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, $use);
+            $this->CommonMaintainVariable($pre . 'Begin' . $post, $this->Translate('Begin of minutely forecast-period') . $s, VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, $use);
             $this->CommonMaintainVariable($pre . 'Precipitation' . $post, $this->Translate('Precipitation') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.Rainfall', $vpos++, $use && $with_rain_probability);
         }
 
@@ -388,7 +388,7 @@ class OpenWeatherOneCall extends IPSModule
             $pre = 'HourlyForecast';
             $post = '_' . sprintf('%02d', $i);
 
-            $this->MaintainVariable($pre . 'Begin' . $post, $this->Translate('Begin of hourly forecast-period') . $s, VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, $use);
+            $this->CommonMaintainVariable($pre . 'Begin' . $post, $this->Translate('Begin of hourly forecast-period') . $s, VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, $use);
             $this->CommonMaintainVariable($pre . 'Temperature' . $post, $this->Translate('Temperature') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.Temperatur', $vpos++, $use);
             $this->CommonMaintainVariable($pre . 'UVIndex' . $post, $this->Translate('UV-Index') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.UVIndex', $vpos++, $use);
             $this->CommonMaintainVariable($pre . 'Humidity' . $post, $this->Translate('Humidity') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.Humidity', $vpos++, $use);
@@ -416,7 +416,7 @@ class OpenWeatherOneCall extends IPSModule
             $pre = 'DailyForecast';
             $post = '_' . sprintf('%02d', $i);
 
-            $this->MaintainVariable($pre . 'Begin' . $post, $this->Translate('Begin of daily forecast-period') . $s, VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, $use);
+            $this->CommonMaintainVariable($pre . 'Begin' . $post, $this->Translate('Begin of daily forecast-period') . $s, VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, $use);
             $this->CommonMaintainVariable($pre . 'TemperatureMorning' . $post, $this->Translate('Morning temperature') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.Temperatur', $vpos++, $use);
             $this->CommonMaintainVariable($pre . 'TemperatureDay' . $post, $this->Translate('Day temperature') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.Temperatur', $vpos++, $use);
             $this->CommonMaintainVariable($pre . 'TemperatureEvening' . $post, $this->Translate('Evening temperature') . $s, VARIABLETYPE_FLOAT, 'OpenWeatherMap.Temperatur', $vpos++, $use);
@@ -443,7 +443,7 @@ class OpenWeatherOneCall extends IPSModule
         }
 
         $vpos = 9000;
-        $this->MaintainVariable('LastMeasurement', $this->Translate('last measurement'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastMeasurement', $this->Translate('last measurement'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
 
         $vpos = 10000;
         $collectApiCallStats = $this->ReadPropertyBoolean('collectApiCallStats');

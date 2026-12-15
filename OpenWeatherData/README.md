@@ -168,7 +168,7 @@ echo $html;
 | :--------------------------: | :-----------------------: |
 | Aktualiseren                 | Wetterdaten aktualisieren |
 
-Zu _use_presentation_: ab Symcon 9.0 erhalten die Variablen mit eigenen Variablenprofilen (`OpenWeatherMap.*`) eine Darstellung (_Wertanzeige_ mit Suffix, Nachkommastellen und Symbol); Standardprofile (`~UnixTimestamp`, `~HTMLBox`) bleiben. Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
+Zu _use_presentation_: ab Symcon 9.0 erhalten die Variablen mit eigenen Variablenprofilen (`OpenWeatherMap.*`) eine Darstellung (_Wertanzeige_ mit Suffix, Nachkommastellen und Symbol), ebenso die Variablen mit Standardprofilen (`~UnixTimestamp` als _Datum/Uhrzeit_, `~HTMLBox` als _Webinhalt_). Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
 
 ### Variablenprofile
 

@@ -1,5 +1,10 @@
 # Versions-Historie
 
+- 2.22.3 @ 15.12.2026 13:09
+  - Änderung (OpenWeatherData, OpenWeatherOneCall): bei gewählten Darstellungen erhalten auch die Variablen mit Standardprofilen eine Darstellung (Zeitpunkt der Messung, HTML-Boxen)
+  - update submodule CommonStubs
+    - Zuordnung der Standardprofile zu Darstellungen (`StandardProfile2Presentation()`)
+
 - 2.22.2 @ 15.12.2026 08:51
   - update submodule CommonStubs
     - Darstellungen: Farben als Hintergrund wie im Profil
