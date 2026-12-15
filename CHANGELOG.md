@@ -1,5 +1,8 @@
 # Versions-Historie
 
+- 2.22.1 @ 15.12.2026 08:20
+  - Änderung (OpenWeatherOneCall): API-Version 4.0 im Konfigurationsformular als experimentell gekennzeichnet; bei Auswahl von 4.0 erscheint ein Hinweis (die tägliche Vorhersage ist derzeit nicht brauchbar), der bestätigt werden muss
+
 - 2.22 @ 14.12.2026 15:25
   - Neu (OpenWeatherData, OpenWeatherOneCall): Darstellungen statt Variablenprofilen (ab Symcon 9.0), wählbar per Instanz-Eigenschaft; Voreinstellung bei neuen Instanzen Darstellungen, bestehende Instanzen behalten die Variablenprofile; betrifft alle Variablen mit eigenen Variablenprofilen
   - update submodule CommonStubs

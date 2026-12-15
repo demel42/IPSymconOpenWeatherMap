@@ -538,7 +538,7 @@ class OpenWeatherOneCall extends IPSModule
                                     'value'   => self::$API_VERSION_3_0,
                                 ],
                                 [
-                                    'caption' => '4.0',
+                                    'caption' => '4.0 (experimental)',
                                     'value'   => self::$API_VERSION_4_0,
                                 ],
                             ],
@@ -548,6 +548,41 @@ class OpenWeatherOneCall extends IPSModule
                         [
                             'type'    => 'Label',
                             'caption' => ' ... attention: the available variables depend on the API version, variables no longer provided are deleted!'
+                        ],
+                    ],
+                ],
+                [
+                    'type'    => 'Label',
+                    'name'    => 'api_version_4_hint',
+                    'visible' => $this->ReadPropertyInteger('api_version') == self::$API_VERSION_4_0,
+                    'caption' => 'Attention: API version 4.0 is still experimental; especially the daily forecast is currently not usable (frequent timeouts, empty or incomplete responses)',
+                ],
+                [
+                    'type'    => 'PopupAlert',
+                    'name'    => 'api_version_4_popup',
+                    'visible' => false,
+                    'popup'   => [
+                        'caption'      => 'API version 4.0',
+                        'closeCaption' => 'Cancel',
+                        'items'        => [
+                            [
+                                'type'    => 'Label',
+                                'caption' => 'The One Call API 4.0 of OpenWeatherMap is still in an experimental stage.',
+                            ],
+                            [
+                                'type'    => 'Label',
+                                'caption' => 'Especially the daily forecast is currently not usable: retrievals frequently run into timeouts, responses are empty or incomplete.',
+                            ],
+                            [
+                                'type'    => 'Label',
+                                'caption' => 'For productive use, API version 3.0 is recommended.',
+                            ],
+                        ],
+                        'buttons' => [
+                            [
+                                'caption' => 'Use 4.0 anyway',
+                                'onClick' => 'IPS_RequestAction($id, "ConfirmApiVersion4", true);',
+                            ],
                         ],
                     ],
                 ],
@@ -870,7 +905,25 @@ class OpenWeatherOneCall extends IPSModule
 
         // Formular: auch bei inaktiver Instanz
         if ($Ident == 'UpdateFormField4ApiVersion') {
+            $Value = (int) $Value;
+            if ($Value == self::$API_VERSION_4_0) {
+                // 4.0 nur nach Bestätigung im Popup; bis dahin bleibt die vorige Auswahl
+                $api_version = $this->ReadPropertyInteger('api_version');
+                if ($api_version == self::$API_VERSION_4_0) {
+                    $api_version = self::$API_VERSION_3_0;
+                }
+                $this->UpdateFormField('api_version', 'value', $api_version);
+                $this->UpdateFormField('api_version_4_popup', 'visible', true);
+                $Value = $api_version;
+            }
             $this->UpdateFormField('forecast_retrieval', 'visible', $Value == self::$API_VERSION_4_0);
+            $this->UpdateFormField('api_version_4_hint', 'visible', $Value == self::$API_VERSION_4_0);
+            return;
+        }
+        if ($Ident == 'ConfirmApiVersion4') {
+            $this->UpdateFormField('api_version', 'value', self::$API_VERSION_4_0);
+            $this->UpdateFormField('forecast_retrieval', 'visible', true);
+            $this->UpdateFormField('api_version_4_hint', 'visible', true);
             return;
         }
 

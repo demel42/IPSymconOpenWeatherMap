@@ -29,6 +29,16 @@
 			"Language setting for textual weather-information (de, en, ...)": "Spracheinstellung für textuelle Wetterinformationen (de, en, ...)",
 			"Language code": "Sprach-Code",
 			"API version": "API-Version",
+			"4.0 (experimental)": "4.0 (experimentell)",
+			"Attention: API version 4.0 is still experimental; especially the daily forecast is currently not usable (frequent timeouts, empty or incomplete responses)":
+				"Achtung: die API-Version 4.0 ist noch experimentell; insbesondere die tägliche Vorhersage ist derzeit nicht brauchbar (häufige Timeouts, leere oder unvollständige Antworten)",
+			"API version 4.0": "API-Version 4.0",
+			"The One Call API 4.0 of OpenWeatherMap is still in an experimental stage.": "Die One Call API 4.0 von OpenWeatherMap befindet sich noch in einem experimentellen Stadium.",
+			"Especially the daily forecast is currently not usable: retrievals frequently run into timeouts, responses are empty or incomplete.":
+				"Insbesondere die tägliche Vorhersage ist derzeit nicht brauchbar: Abrufe laufen häufig in einen Timeout, Antworten sind leer oder unvollständig.",
+			"For productive use, API version 3.0 is recommended.": "Für den produktiven Einsatz wird die API-Version 3.0 empfohlen.",
+			"Use 4.0 anyway": "4.0 trotzdem verwenden",
+			"Cancel": "Abbrechen",
 
 			"optional weather data": "optionale Wetterdaten",
 			" ... absolute Pressure": " ... absoluter Luftdruck",
