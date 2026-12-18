@@ -82,6 +82,18 @@ class OpenWeatherData extends IPSModule
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
+    public function Migrate($JSONData)
+    {
+        parent::Migrate($JSONData);
+
+        $data = $this->MigrateDecode($JSONData);
+        if ($data == false) {
+            return '';
+        }
+        $changed = $this->MigratePresentationProperty($data);
+        return $changed ? $this->MigrateEncode($data) : '';
+    }
+
     public function MessageSink($tstamp, $senderID, $message, $data)
     {
         parent::MessageSink($tstamp, $senderID, $message, $data);
@@ -134,7 +146,9 @@ class OpenWeatherData extends IPSModule
                     IPS_DeleteVariableProfile($vp);
                 }
             }
-            $this->InstallVarProfiles(false);
+            if ($this->UsePresentation() == false) {
+                $this->InstallVarProfiles(false);
+            }
         }
 
         return '';
@@ -495,13 +509,9 @@ class OpenWeatherData extends IPSModule
             'caption' => 'Communication'
         ];
 
-        $formElements[] = [
-            'type'    => 'CheckBox',
-            'name'    => 'collectApiCallStats',
-            'caption' => 'Collect data of API calls'
-        ];
-
         $formElements[] = $this->GetPresentationFormItem();
+
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements(true));
 
         return $formElements;
     }
@@ -513,7 +523,7 @@ class OpenWeatherData extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -529,10 +539,7 @@ class OpenWeatherData extends IPSModule
             $this->GetInstallVarProfilesFormItem(),
         ];
 
-        $collectApiCallStats = $this->ReadPropertyBoolean('collectApiCallStats');
-        if ($collectApiCallStats) {
-            $items[] = $this->GetApiCallStatsFormItem();
-        }
+        $items[] = $this->GetInformationFormItem();
 
         $formActions[] = [
             'type'      => 'ExpansionPanel',
@@ -541,7 +548,6 @@ class OpenWeatherData extends IPSModule
             'items'     => $items,
         ];
 
-        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

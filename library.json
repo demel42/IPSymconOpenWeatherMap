@@ -4,9 +4,9 @@
 	"name": "OpenWeatherMap",
 	"url": "https://github.com/demel42/IPSymconOpenWeatherMap",
 	"compatibility": {
-		"version": "6.2"
+		"version": "8.0"
 	},
-	"version": "2.22.4",
-	"build": 191,
-	"date": 1797341686
+	"version": "2.23",
+	"build": 192,
+	"date": 1797589004
 }

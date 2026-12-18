@@ -175,8 +175,12 @@ echo print_r($r, true) . PHP_EOL;
 | curl_exec_timeout         | integer | 15           | Timeout eines HTTP-Aufrufs in Sekunden |
 | curl_exec_attempts        | integer | 2            | Anzahl der Wiederholungen nach einem Kommunikationsfehler |
 | curl_exec_delay           | float   | 1            | Pause zwischen den Versuchen in Sekunden |
+|                           |         |              |                                            |
+| use_presentation          | boolean | (s. Text)    | Darstellungen statt Variablenprofilen verwenden (ab Symcon 9.0) |
 
 Wenn _longitude_ und _latitude_ auf **0** stehen, werden die Daten aus dem Modul _Location_ verwendet. Die Angabe von _altitude_ ist nur erforderlich zur Berechnung des absoluten Luftdrucks.
+
+Zu _use_presentation_: ab Symcon 9.0 erhält die Variable _letzte Übertragung_ (`~UnixTimestamp`) eine Darstellung (_Datum/Uhrzeit_). Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin das Variablenprofil. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
 
 Erläuterung zu _convert_script_:
 mit diesem Scripten können Messwerte umgerechnet werden, Beispiel:
@@ -210,6 +214,9 @@ echo json_encode($values);
 | Bezeichnung                  | Beschreibung              |
 | :--------------------------: | :-----------------------: |
 | Wetterdaten übertragen       | Übertragun der aktuellen Daten |
+| Modul-Informationen, Ressourcenverbrauch | Experten-Bereich: Angaben zum Modul bzw. zum Ressourcenverbrauch der Instanz (als Dialog) |
+
+Im Panel _Protokollierung und Debug_ stehen _API-Aufrufe sammeln_ (mit den Schaltflächen zur API-Aufruf-Statistik) sowie das befristete unmaskierte Anzeigen des API-Schlüssels im Debug.
 
 ## 6. Anhang
 

@@ -61,14 +61,26 @@ class OpenWeatherStation extends IPSModule
 
         $this->RegisterPropertyBoolean('collectApiCallStats', true);
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->InstallVarProfiles(false);
 
         $this->RegisterTimer('TransmitMeasurements', 0, $this->GetModulePrefix() . '_TransmitMeasurements(' . $this->InstanceID . ');');
 
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
+    }
+
+    public function Migrate($JSONData)
+    {
+        parent::Migrate($JSONData);
+
+        $data = $this->MigrateDecode($JSONData);
+        if ($data == false) {
+            return '';
+        }
+        $changed = $this->MigratePresentationProperty($data);
+        return $changed ? $this->MigrateEncode($data) : '';
     }
 
     public function MessageSink($tstamp, $senderID, $message, $data)
@@ -136,7 +148,7 @@ class OpenWeatherStation extends IPSModule
         }
 
         $vpos = 1;
-        $this->MaintainVariable('LastTransmission', $this->Translate('last transmission'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastTransmission', $this->Translate('last transmission'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
 
         $vpos = 1000;
         $collectApiCallStats = $this->ReadPropertyBoolean('collectApiCallStats');
@@ -345,11 +357,9 @@ class OpenWeatherStation extends IPSModule
             'caption' => 'Communication'
         ];
 
-        $formElements[] = [
-            'type'    => 'CheckBox',
-            'name'    => 'collectApiCallStats',
-            'caption' => 'Collect data of API calls'
-        ];
+        $formElements[] = $this->GetPresentationFormItem();
+
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements(true));
 
         return $formElements;
     }
@@ -361,7 +371,7 @@ class OpenWeatherStation extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -373,19 +383,15 @@ class OpenWeatherStation extends IPSModule
             'onClick' => $this->GetModulePrefix() . '_TransmitMeasurements($id);'
         ];
 
-        $collectApiCallStats = $this->ReadPropertyBoolean('collectApiCallStats');
-        if ($collectApiCallStats) {
-            $formActions[] = [
-                'type'      => 'ExpansionPanel',
-                'caption'   => 'Expert area',
-                'expanded'  => false,
-                'items'     => [
-                    $this->GetApiCallStatsFormItem(),
-                ],
-            ];
-        }
+        $formActions[] = [
+            'type'      => 'ExpansionPanel',
+            'caption'   => 'Expert area',
+            'expanded'  => false,
+            'items'     => [
+                $this->GetInformationFormItem(),
+            ],
+        ];
 
-        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

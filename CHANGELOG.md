@@ -1,5 +1,17 @@
 # Versions-Historie
 
+- 2.23 @ 18.12.2026 11:16
+  - Änderung: Konfigurationsformular: Panel „Protokollierung und Debug“ (API-Aufrufe sammeln, Geheimnisse im Debug anzeigen), Modul-Informationen und Ressourcenverbrauch im Experten-Bereich, Version in der Kopfzeile
+  - Änderung: Mindestversion Symcon 8.0
+  - Änderung: bei Darstellungen werden auch beim Abschließen eines Modul-Updates keine Variablenprofile angelegt; OpenWeatherStation legt keine Variablenprofile mehr an (nutzt keine)
+  - Neu: OpenWeatherStation mit Einstellung „Darstellungen statt Variablenprofilen“ (Variable _letzte Übertragung_ als Datum/Uhrzeit)
+  - update submodule CommonStubs
+    - Formular: Panel „Protokollierung und Debug“, Modul-Informationen als Dialog und auch im Debug
+    - Darstellungen: negative Werte in roter Schrift, Wertanzeige mit Abstufung der Einheit, Dauer, Datenrate
+    - AdjustAction() stellt die Darstellung passend zur Aktion um
+    - CheckVarProfile4Value(): Texte auch ohne angelegtes Variablenprofil (Darstellungen)
+    - bestehende Instanzen behalten beim Update die Variablenprofile (über `Migrate()`)
+
 - 2.22.4 @ 15.12.2026 14:34
   - Änderung: bei gewählten Darstellungen werden keine Variablenprofile mehr angelegt (OpenWeatherData, OpenWeatherOneCall; OpenWeatherStation verwendet weiterhin Variablenprofile); vorhandene Profile bleiben erhalten
   - Neu: bei Darstellungen im Experten-Bereich „Nicht mehr benutzte Variablenprofile löschen“ (mit Rückfrage) statt „Variablenprofile erneut einrichten“
